@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ide Mei Mendrofa — Reverse Prompt &amp; Prompt Generator</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Konfigurasi Tailwind kustom -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+          },
+          boxShadow: {
+            soft: '0 10px 40px -10px rgba(79, 70, 229, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05)',
+            glow: '0 12px 32px -8px rgba(99, 102, 241, 0.45)',
+            card: '0 1px 3px rgba(15,23,42,0.04), 0 8px 24px -6px rgba(15,23,42,0.06)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Animasi & Utilitas Gaya Cerah Modern -->
+  <style>
+    html, body {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      background-color: #f8faff;
+    }
+
+    /* Latar mesh gradient cerah & lembut */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f8fbff 0%, #f3f0ff 45%, #fef8f0 100%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(72px);
+      opacity: 0.55;
+      will-change: transform;
+      animation: floatOrb 18s ease-in-out infinite;
+    }
+    .orb-1 { width: 42vw; height: 42vw; max-width: 520px; max-height: 520px; top: -12%; left: -8%; background: #bae6fd; animation-delay: 0s; }
+    .orb-2 { width: 38vw; height: 38vw; max-width: 480px; max-height: 480px; top: 8%; right: -10%; background: #ddd6fe; animation-delay: -6s; }
+    .orb-3 { width: 36vw; height: 36vw; max-width: 460px; max-height: 460px; bottom: -12%; left: 25%; background: #fde68a; opacity: 0.42; animation-delay: -11s; }
+    .orb-4 { width: 28vw; height: 28vw; max-width: 360px; max-height: 360px; bottom: 10%; right: 12%; background: #a7f3d0; opacity: 0.38; animation-delay: -3s; }
+
+    @keyframes floatOrb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(24px, -18px) scale(1.05); }
+      66% { transform: translate(-18px, 22px) scale(0.96); }
+    }
+
+    /* Pola grid halus di atas background */
+    .subtle-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: radial-gradient(rgba(99, 102, 241, 0.11) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.08));
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.08));
+    }
+
+    /* Glass panel terang */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Efek kilau lembut tombol utama */
+    .btn-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+      background-size: 200% 200%;
+      transition: background-position 0.4s ease, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+    .btn-gradient:hover:not(:disabled) {
+      background-position: right center;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px -8px rgba(124, 58, 237, 0.5);
+    }
+    .btn-gradient:active:not(:disabled) {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    /* Shimmer loading skeleton */
+    .shimmer {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmerAnim 1.5s infinite linear;
+    }
+    @keyframes shimmerAnim {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Animasi transisi panel */
+    .fade-up {
+      animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scrollbar rapi */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+
+    /* Dropzone aktif */
+    .dropzone-active {
+      border-color: #6366f1 !important;
+      background: rgba(238, 242, 255, 0.85) !important;
+      transform: scale(1.01);
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Latar Ambient Cerah -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+  <div class="subtle-grid" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- HEADER / NAVBAR (Identitas pojok kiri atas: Ide Mei Mendrofa) -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-indigo-100/70">
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      
+      <!-- POJOK KIRI ATAS: Tulisan "Ide Mei Mendrofa" -->
+      <a href="#top" class="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-pink-500 flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:rotate-6 transition-transform shrink-0">
+          <!-- Ikon bintang kilau kreator -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-tight min-w-0">
+          <span class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-700 via-violet-600 to-pink-600 bg-clip-text text-transparent truncate">
+            Ide Mei Mendrofa
+          </span>
+          <span class="text-[11px] font-medium text-slate-500 hidden sm:inline">
+            Reverse Prompt &amp; Enhancer Studio
+          </span>
+        </div>
+      </a>
+
+      <!-- KANAN: Badge Powered by Gemini AI & Tombol Riwayat -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Badge Powered Gemini AI -->
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 border border-indigo-100 shadow-sm text-xs font-semibold text-indigo-700">
+          <svg class="w-4 h-4 animate-pulse" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="geminiGrad" x1="0" y1="0" x2="24" y2="24">
+                <stop offset="0%" stop-color="#4285F4"/>
+                <stop offset="50%" stop-color="#9B72CB"/>
+                <stop offset="100%" stop-color="#D96570"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 2C12 8.2 15.8 12 22 12C15.8 12 12 15.8 12 22C12 15.8 8.2 12 2 12C8.2 12 12 8.2 12 2Z" fill="url(#geminiGrad)"/>
+          </svg>
+          <span>Powered by Gemini AI</span>
+        </div>
+
+        <!-- Tombol Riwayat -->
+        <button id="openHistoryBtn" type="button" class="relative flex items-center gap-2 px-3 sm:px-4 py-2 rounded-2xl bg-white hover:bg-indigo-50 border border-slate-200/80 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-xs sm:text-sm font-semibold transition-all shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l4 2"/>
+          </svg>
+          <span class="hidden sm:inline">Riwayat</span>
+          <span id="historyBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- KONTEN UTAMA -->
+  <!-- ========================================================= -->
+  <main id="top" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
+
+    <!-- HERO SECTION RINGKAS & CERAH -->
+    <section class="text-center max-w-3xl mx-auto mb-7 sm:mb-8">
+      <!-- Badge Gemini AI khusus mobile -->
+      <div class="inline-flex md:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-indigo-100 shadow-sm text-xs font-semibold text-indigo-700 mb-3">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C12 8.2 15.8 12 22 12C15.8 12 12 15.8 12 22C12 15.8 8.2 12 2 12C8.2 12 12 8.2 12 2Z" fill="#7c3aed"/>
+        </svg>
+        Powered by Gemini AI
+      </div>
+
+      <div class="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border border-indigo-200/60 text-indigo-700 text-xs font-bold mb-3 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        Studio Kreatif AI • Akurat, Cepat &amp; Bilingual
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-900 leading-[1.15]">
+        Ubah Gambar &amp; Ide Singkat Jadi
+        <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-pink-500 bg-clip-text text-transparent">
+          Prompt AI Sempurna
+        </span>
+      </h1>
+      <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+        Lakukan <strong class="font-semibold text-slate-800">Reverse Prompt</strong> dari gambar, ubah <strong class="font-semibold text-slate-800">deskripsi singkat</strong> jadi prompt lengkap, serta rancang <strong class="font-semibold text-emerald-700">Game Edukasi</strong> interaktif &amp; <strong class="font-semibold text-orange-600">Video AI</strong> sinematik.
+      </p>
+    </section>
+
+    <!-- NAVIGASI MODE UTAMA (5 Tab Interaktif) -->
+    <div class="flex justify-center mb-6 sm:mb-8">
+      <div role="tablist" aria-label="Mode Pembuatan Prompt" class="inline-flex flex-wrap justify-center gap-1.5 p-1.5 rounded-3xl glass-panel shadow-soft border border-white w-full lg:w-auto">
+        
+        <button type="button" role="tab" data-mode="reverse" aria-selected="true"
+          class="mode-tab flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-glow">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+            <circle cx="9" cy="9" r="2"/>
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <span>Reverse Prompt</span>
+        </button>
+
+        <button type="button" role="tab" data-mode="expand" aria-selected="false"
+          class="mode-tab flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-indigo-50/80 hover:text-indigo-700">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+          </svg>
+          <span>Deskripsi → Lengkap</span>
+        </button>
+
+        <button type="button" role="tab" data-mode="remix" aria-selected="false"
+          class="mode-tab flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-indigo-50/80 hover:text-indigo-700">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21"/>
+            <path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>
+          </svg>
+          <span>Bedah &amp; Remix</span>
+        </button>
+
+        <!-- TAB BARU: GAME EDUKASI -->
+        <button type="button" role="tab" data-mode="game" aria-selected="false"
+          class="mode-tab flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="6" x2="10" y1="11" y2="11"/>
+            <line x1="8" x2="8" y1="9" y2="13"/>
+            <line x1="15" x2="15.01" y1="12" y2="12"/>
+            <line x1="18" x2="18.01" y1="10" y2="10"/>
+            <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
+          </svg>
+          <span>Game Edukasi</span>
+        </button>
+
+        <!-- TAB BARU: VIDEO AI -->
+        <button type="button" role="tab" data-mode="video" aria-selected="false"
+          class="mode-tab w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-orange-50 hover:text-orange-700">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+            <rect x="2" y="6" width="14" height="12" rx="2"/>
+          </svg>
+          <span>Video AI</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- WORKSPACE UTAMA (Grid 2 Kolom Responsif) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ===================================================== -->
+      <!-- KOLOM KIRI: PANEL INPUT                               -->
+      <!-- ===================================================== -->
+      <section class="lg:col-span-5 glass-panel rounded-[28px] shadow-soft border border-white p-5 sm:p-6">
+
+        <!-- MODE 1: REVERSE PROMPT (GAMBAR -> PROMPT) -->
+        <div id="panel-reverse" class="mode-panel space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Reverse Prompt dari Gambar</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Unggah, seret, atau tempel (Ctrl+V) gambar untuk dibedah AI.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold shrink-0">Vision AI</span>
+          </div>
+
+          <!-- Area Upload / Drag & Drop -->
+          <div id="dropzone" tabindex="0" role="button" aria-label="Unggah gambar untuk dianalisis"
+            class="relative rounded-3xl border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50/50 via-white to-sky-50/50 hover:border-indigo-400 transition-all cursor-pointer overflow-hidden group min-h-[210px] flex flex-col items-center justify-center text-center p-5">
+            
+            <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+
+            <!-- State Kosong Dropzone -->
+            <div id="dropzoneEmpty" class="flex flex-col items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-bold text-slate-800">Pilih atau seret gambar ke sini</p>
+                <p class="text-xs text-slate-500 mt-1">JPG, PNG, WEBP • Bisa langsung <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-[10px] font-mono">Ctrl+V</kbd></p>
+              </div>
+            </div>
+
+            <!-- State Preview Gambar -->
+            <div id="dropzonePreview" class="hidden w-full h-full flex flex-col items-center gap-3">
+              <div class="relative w-full rounded-2xl overflow-hidden bg-slate-100 shadow-sm max-h-[260px] flex items-center justify-center">
+                <img id="previewImg" src="" alt="Pratinjau gambar unggahan" class="w-full max-h-[260px] object-contain" />
+                <button id="removeImgBtn" type="button" title="Hapus gambar"
+                  class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-rose-500 text-slate-700 hover:text-white shadow-md flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="w-full flex items-center justify-between text-xs text-slate-500 px-1">
+                <span id="imgMetaText" class="truncate max-w-[70%] font-medium">gambar.jpg</span>
+                <span class="text-indigo-600 font-bold">Klik untuk ganti</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fokus Ekstraksi Visual -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Fokus Analisis Visual</label>
+            <div class="flex flex-wrap gap-2" id="focusPills">
+              <button type="button" data-focus="Gaya Seni & Medium" class="focus-pill active-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">Gaya Seni</button>
+              <button type="button" data-focus="Pencahayaan & Atmosfer" class="focus-pill active-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">Pencahayaan</button>
+              <button type="button" data-focus="Kamera, Lensa & Komposisi" class="focus-pill active-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">Kamera &amp; Lensa</button>
+              <button type="button" data-focus="Palet Warna & Mood" class="focus-pill active-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">Palet Warna</button>
+              <button type="button" data-focus="Tekstur, Detail & Material" class="focus-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:border-indigo-300">Tekstur &amp; Material</button>
+              <button type="button" data-focus="Pose, Ekspresi & Kostum" class="focus-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:border-indigo-300">Pose &amp; Kostum</button>
+            </div>
+          </div>
+
+          <!-- Instruksi Tambahan Opsional -->
+          <div>
+            <label for="reverseExtra" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Catatan Tambahan (Opsional)</label>
+            <input id="reverseExtra" type="text" placeholder="Contoh: Fokus pada produk utama, ubah nuansa lebih cerah..."
+              class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm text-slate-800 placeholder-slate-400 transition-all" />
+          </div>
+        </div>
+
+        <!-- MODE 2: DESKRIPSI SINGKAT -> PROMPT LENGKAP -->
+        <div id="panel-expand" class="mode-panel hidden space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Deskripsi Singkat → Prompt Lengkap</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tulis 1 kalimat ide sederhana, Gemini AI melengkapinya sekelas pro.</p>
+            </div>
+            <button id="randomIdeaBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-[11px] font-bold transition-colors shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/>
+                <path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/>
+                <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>
+              </svg>
+              Ide Acak
+            </button>
+          </div>
+
+          <!-- Input Deskripsi Singkat -->
+          <div>
+            <label for="shortDescInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Deskripsi Singkat Kamu</label>
+            <textarea id="shortDescInput" rows="4"
+              placeholder="Contoh: wanita muda tersenyum memegang es kopi di kafe estetik Jakarta saat pagi cerah..."
+              class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm text-slate-800 placeholder-slate-400 resize-none transition-all leading-relaxed"></textarea>
+            <div class="flex items-center justify-between mt-1.5 px-1">
+              <span class="text-[11px] text-slate-400">Semakin spesifik ide, semakin tajam hasil prompt.</span>
+              <span id="shortDescCount" class="text-[11px] font-mono text-slate-400">0 karakter</span>
+            </div>
+          </div>
+
+          <!-- Chip Contoh Cepat -->
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Coba Cepat</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="quick-idea px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 text-[11px] font-semibold transition-colors" data-idea="Botol skincare kaca minimalis di atas batu marmer putih dengan percikan air dan sinar matahari pagi">🧴 Foto Produk</button>
+              <button type="button" class="quick-idea px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200/70 text-[11px] font-semibold transition-colors" data-idea="Karakter kucing lucu memakai hoodie pastel dan kacamata bulat bermain skateboard di kota cerah gaya 3D Pixar">🐱 3D Karakter</button>
+              <button type="button" class="quick-idea px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold transition-colors" data-idea="Vila modern tropis di bukit hijau Indonesia dengan kolam renang infinity menghadap awan pagi">🏡 Arsitektur</button>
+              <button type="button" class="quick-idea px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 text-[11px] font-semibold transition-colors" data-idea="Sepiring nasi goreng spesial Nusantara berasap hangat dengan telur mata sapi setengah matang di meja kayu rustic">🍛 Kuliner</button>
+            </div>
+          </div>
+
+          <!-- Pilihan Media / Gaya / Mood / Cahaya -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="expandMedium" class="block text-xs font-bold text-slate-600 mb-1">Jenis Visual</label>
+              <select id="expandMedium" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Fotografi Realistis Profesional">Fotografi Realistis</option>
+                <option value="Ilustrasi 3D Render Modern (Octane/Blender)">3D Render Modern</option>
+                <option value="Digital Painting / Konsep Seni Halus">Digital Art / Ilustrasi</option>
+                <option value="Anime Studio Modern Cerah">Anime Sinematik</option>
+                <option value="Fotografi Produk Komersial Studio">Produk Komersial</option>
+                <option value="Poster & Desain Grafis Editorial">Poster / Grafis</option>
+                <option value="Video Sinematik 4K (Gerakan Kamera)">Video AI Sinematik</option>
+              </select>
+            </div>
+            <div>
+              <label for="expandMood" class="block text-xs font-bold text-slate-600 mb-1">Suasana / Mood</label>
+              <select id="expandMood" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Cerah, Segar, Optimis & Modern">Cerah &amp; Segar</option>
+                <option value="Hangat, Estetik & Pastel Lembut">Hangat Pastel</option>
+                <option value="Sinematik Dramatis & Epik">Sinematik Epik</option>
+                <option value="Minimalis Bersih & Mewah">Minimalis Mewah</option>
+                <option value="Futuristik Warna-warni & Vibrant">Futuristik Cerah</option>
+                <option value="Nostalgia Analog Film / Vintage">Vintage Film</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="expandLighting" class="block text-xs font-bold text-slate-600 mb-1">Pencahayaan</label>
+              <select id="expandLighting" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Otomatis pilihkan pencahayaan terbaik oleh AI">✨ Otomatis (Rekomendasi Gemini AI)</option>
+                <option value="Cahaya matahari pagi alami yang lembut & jernih">Cahaya Pagi Alami</option>
+                <option value="Golden Hour hangat dengan rim light berkilau">Golden Hour Hangat</option>
+                <option value="Studio softbox difusi tinggi tanpa bayangan keras">Studio Softbox Bersih</option>
+                <option value="Backlight glow dramatis dengan partikel udara">Backlight Glowing</option>
+                <option value="Neon pastel modern dengan pantulan lembut">Neon Pastel Modern</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 3: BEDAH & REMIX PROMPT -->
+        <div id="panel-remix" class="mode-panel hidden space-y-5">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Bedah &amp; Remix Prompt</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Tempel prompt yang ada untuk dievaluasi, dilengkapi, atau diubah gayanya.</p>
+          </div>
+
+          <div>
+            <label for="existingPromptInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Prompt Lama yang Ingin Dibedah</label>
+            <textarea id="existingPromptInput" rows="4"
+              placeholder="Tempel prompt lama kamu di sini (bahasa Indonesia atau Inggris)..."
+              class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm text-slate-800 placeholder-slate-400 resize-none transition-all leading-relaxed"></textarea>
+          </div>
+
+          <div>
+            <label for="remixInstruction" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Perubahan / Remix yang Diinginkan</label>
+            <input id="remixInstruction" type="text"
+              placeholder="Contoh: Jadikan lebih fotorealistik & ganti latar jadi pantai tropis cerah"
+              class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm text-slate-800 placeholder-slate-400 transition-all" />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" class="quick-remix px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-semibold hover:bg-indigo-100 transition-colors" data-remix="Tingkatkan kualitas ke level majalah internasional & lebih hidup">Level Majalah</button>
+              <button type="button" class="quick-remix px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 text-[11px] font-semibold hover:bg-violet-100 transition-colors" data-remix="Ubah menjadi gaya ilustrasi 3D cerah yang modern">Versi 3D Cerah</button>
+              <button type="button" class="quick-remix px-2.5 py-1 rounded-lg bg-pink-50 text-pink-700 text-[11px] font-semibold hover:bg-pink-100 transition-colors" data-remix="Adaptasikan menjadi prompt gerakan kamera untuk Video AI (Veo/Sora)">Versi Video AI</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 4: GENERATOR PROMPT & GAME EDUKASI -->
+        <div id="panel-game" class="mode-panel hidden space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Generator Game Edukasi</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Susun prompt &amp; blueprint game belajar, lalu langsung mainkan versi AI-nya.</p>
+            </div>
+            <button id="randomGameBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold transition-colors shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/>
+                <path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/>
+                <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>
+              </svg>
+              Ide Acak
+            </button>
+          </div>
+
+          <!-- Topik Materi Game -->
+          <div>
+            <label for="gameTopicInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Topik / Materi Pembelajaran</label>
+            <textarea id="gameTopicInput" rows="3"
+              placeholder="Contoh: Pecahan sederhana matematika untuk siswa SD kelas 4 dengan tema toko kue yang ceria..."
+              class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-sm text-slate-800 placeholder-slate-400 resize-none transition-all leading-relaxed"></textarea>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" class="quick-game px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold transition-colors" data-game="Perkalian dan pembagian cepat matematika dasar dengan tema petualangan luar angkasa">🚀 Matematika</button>
+              <button type="button" class="quick-game px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 text-[11px] font-semibold transition-colors" data-game="Sistem Tata Surya, urutan planet dan fakta unik setiap planet untuk siswa SD">🪐 Tata Surya</button>
+              <button type="button" class="quick-game px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 text-[11px] font-semibold transition-colors" data-game="Mencocokkan kosakata bahasa Inggris sehari-hari tentang hewan dan buah-buahan dengan arti bahasa Indonesia">📚 Bahasa Inggris</button>
+              <button type="button" class="quick-game px-2.5 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/70 text-[11px] font-semibold transition-colors" data-game="Mengenal keberagaman rumah adat, tarian, dan makanan khas dari 38 provinsi Indonesia">🇮🇩 Budaya Nusantara</button>
+            </div>
+          </div>
+
+          <!-- Pengaturan Game Edukasi -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="gameAudience" class="block text-xs font-bold text-slate-600 mb-1">Jenjang / Usia Target</label>
+              <select id="gameAudience" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium text-slate-800">
+                <option value="PAUD / TK (Usia 4-6 tahun)">PAUD / TK</option>
+                <option value="SD Kelas 1-3 (Usia 7-9 tahun)">SD Kelas 1–3</option>
+                <option value="SD Kelas 4-6 (Usia 10-12 tahun)" selected>SD Kelas 4–6</option>
+                <option value="SMP (Usia 13-15 tahun)">SMP</option>
+                <option value="SMA / SMK (Usia 16-18 tahun)">SMA / SMK</option>
+                <option value="Mahasiswa / Umum">Mahasiswa / Umum</option>
+              </select>
+            </div>
+            <div>
+              <label for="gameMechanic" class="block text-xs font-bold text-slate-600 mb-1">Mekanik / Jenis Game</label>
+              <select id="gameMechanic" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Kuis Interaktif Pilihan Ganda dengan Timer & Streak Skor">Kuis Interaktif &amp; Streak</option>
+                <option value="Cocokkan Kartu / Memory Flip Card">Memory Flip Card</option>
+                <option value="Drag & Drop Klasifikasi / Urutkan Materi">Drag &amp; Drop / Urutkan</option>
+                <option value="Tebak Kata / Susun Huruf Edukasi">Tebak Kata / Susun Huruf</option>
+                <option value="Tangkap Jawaban Benar (Arcade Catcher)">Arcade Tangkap Jawaban</option>
+                <option value="Petualangan Pilihan Cerita (Branching Quiz Story)">Petualangan Cerita</option>
+                <option value="Simulasi Lab Mini & Eksperimen Interaktif">Simulasi Mini</option>
+              </select>
+            </div>
+            <div>
+              <label for="gameVisualStyle" class="block text-xs font-bold text-slate-600 mb-1">Gaya Visual</label>
+              <select id="gameVisualStyle" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Kartun Cerah Pastel Modern Ramah Anak">Kartun Cerah Pastel</option>
+                <option value="Ilustrasi Buku Cerita Hangat & Lucu">Buku Cerita Lucu</option>
+                <option value="Pixel Art Retro Modern Cerah">Pixel Art Retro</option>
+                <option value="Clean Flat UI Modern Sains">Flat Modern Sains</option>
+                <option value="3D Isometrik Mainan Cerah">3D Isometrik Cerah</option>
+              </select>
+            </div>
+            <div>
+              <label for="gameLevelCount" class="block text-xs font-bold text-slate-600 mb-1">Jumlah Soal / Level</label>
+              <select id="gameLevelCount" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium text-slate-800">
+                <option value="5 soal / level singkat">5 Soal / Level</option>
+                <option value="8 soal / tantangan menengah" selected>8 Soal / Level</option>
+                <option value="12 soal / progres lengkap">12 Soal / Level</option>
+                <option value="Mode tanpa batas dengan 3 nyawa & skor tertinggi">Endless (3 Nyawa)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="gameTargetPlatform" class="block text-xs font-bold text-slate-600 mb-1">Target Engine / Generator Game</label>
+              <select id="gameTargetPlatform" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Web HTML5 Satu File (Gemini Canvas / Browser)">Web HTML5 Satu File (Langsung Mainkan)</option>
+                <option value="Scratch / Block Coding Sekolah">Scratch / Block Coding</option>
+                <option value="Konsep Wordwall / Genially Interaktif">Wordwall / Genially</option>
+                <option value="Unity / Godot Engine (2D/3D)">Unity / Godot (2D/3D)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Toggle Fitur Edukasi -->
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 cursor-pointer select-none">
+            <input id="gameIncludeFeedback" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-emerald-600 shrink-0" />
+            <span class="text-xs text-slate-700 leading-relaxed">
+              <strong class="font-bold text-emerald-800">Sertakan Penjelasan &amp; Audio Ramah:</strong>
+              feedback edukasi otomatis tiap jawaban, sistem bintang/reward, efek suara lembut Web Audio API, dan tombol sentuh mobile.
+            </span>
+          </label>
+        </div>
+
+        <!-- MODE 5: GENERATOR PROMPT VIDEO AI -->
+        <div id="panel-video" class="mode-panel hidden space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Generator Prompt Video AI</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Rancang prompt video sinematik &amp; storyboard adegan lengkap dengan audio/VO.</p>
+            </div>
+            <button id="randomVideoBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 text-[11px] font-bold transition-colors shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/>
+                <path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/>
+                <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>
+              </svg>
+              Ide Acak
+            </button>
+          </div>
+
+          <!-- Konsep Cerita Video -->
+          <div>
+            <label for="videoIdeaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ide / Skenario Video</label>
+            <textarea id="videoIdeaInput" rows="3"
+              placeholder="Contoh: Video pendek edukasi 30 detik tentang proses siklus air hujan dengan animasi 3D cerah yang mudah dipahami anak..."
+              class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 outline-none text-sm text-slate-800 placeholder-slate-400 resize-none transition-all leading-relaxed"></textarea>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" class="quick-video px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/70 text-[11px] font-semibold transition-colors" data-video="Iklan produk es kopi susu aren premium dengan slow motion percikan es batu, susu creamy, dan sinar matahari pagi">☕ Iklan Produk</button>
+              <button type="button" class="quick-video px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 text-[11px] font-semibold transition-colors" data-video="Video edukasi Reels 30 detik menjelaskan cara kerja fotosintesis tumbuhan dalam gaya animasi 3D cerah dan ceria">🌱 Video Edukasi</button>
+              <button type="button" class="quick-video px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold transition-colors" data-video="Video sinematik drone menyusuri pantai tropis berpasir putih dan ombak biru jernih di Pulau Nias saat sunrise keemasan">🏝️ Alam Sinematik</button>
+              <button type="button" class="quick-video px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200/70 text-[11px] font-semibold transition-colors" data-video="Animasi pendek lucu seekor kelinci kecil membangun roket dari kardus dan terbang menuju awan pelangi">🎬 Animasi Pendek</button>
+            </div>
+          </div>
+
+          <!-- Pengaturan Video AI -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="videoStyle" class="block text-xs font-bold text-slate-600 mb-1">Gaya Video</label>
+              <select id="videoStyle" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Sinematik Realistis 4K HDR">Sinematik Realistis 4K</option>
+                <option value="Animasi 3D Pixar / Disney Modern Cerah">Animasi 3D Modern</option>
+                <option value="Motion Graphics Edukasi Bersih & Modern">Motion Graphics Edukasi</option>
+                <option value="Iklan Komersial Studio High-Speed Slow Motion">Iklan Komersial Studio</option>
+                <option value="Anime Studio Modern Cerah">Anime Sinematik</option>
+                <option value="Stop Motion / Claymation Lucu">Stop Motion / Clay</option>
+                <option value="Handheld Vlog / POV Realistis">Vlog / POV Natural</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoCamera" class="block text-xs font-bold text-slate-600 mb-1">Gerakan Kamera</label>
+              <select id="videoCamera" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Otomatis pilihkan pergerakan kamera terbaik">✨ Otomatis (Rekomendasi AI)</option>
+                <option value="Slow Dolly In / Push-In Halus">Slow Push-In</option>
+                <option value="Orbit 360 derajat lembut mengelilingi subjek">Orbit 360° Halus</option>
+                <option value="Drone Aerial Sweep melayang rendah ke tinggi">Drone Aerial Sweep</option>
+                <option value="Smooth Tracking Shot mengikuti subjek">Tracking Shot</option>
+                <option value="Whip Pan & Transisi Dinamis Antar Adegan">Whip Pan Dinamis</option>
+                <option value="Locked Static Shot Tripod (fokus aksi subjek)">Statis Tripod</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoDuration" class="block text-xs font-bold text-slate-600 mb-1">Durasi &amp; Adegan</label>
+              <select id="videoDuration" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="8 detik (1 shot utama utuh)">8 Detik (Single Shot)</option>
+                <option value="15 detik (3 adegan / shot cepat)">15 Detik (3 Adegan)</option>
+                <option value="30 detik (4-5 adegan Reels/Shorts)" selected>30 Detik (4–5 Adegan)</option>
+                <option value="60 detik (6 adegan video edukasi lengkap)">60 Detik (6 Adegan)</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoAudio" class="block text-xs font-bold text-slate-600 mb-1">Audio / Narasi</label>
+              <select id="videoAudio" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Voice-Over Bahasa Indonesia ramah + musik ceria & efek suara (SFX)">VO Indonesia + SFX</option>
+                <option value="Efek suara natural (SFX) + musik latar tanpa narasi">Musik Latar + SFX</option>
+                <option value="Dialog karakter singkat + ambient sound alami">Dialog + Ambient</option>
+                <option value="Visual murni tanpa audio">Visual Murni (Mute)</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoMood" class="block text-xs font-bold text-slate-600 mb-1">Tempo &amp; Suasana</label>
+              <select id="videoMood" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Cerah, Energik & Menginspirasi">Cerah &amp; Energik</option>
+                <option value="Hangat, Tenang & Estetik">Hangat &amp; Estetik</option>
+                <option value="Edukasi Jelas, Ringan & Ramah">Edukasi Ramah</option>
+                <option value="Dramatis, Epik & Berkelas">Dramatis &amp; Epik</option>
+                <option value="Lucu, Playful & Penuh Warna">Lucu &amp; Playful</option>
+              </select>
+            </div>
+            <div>
+              <label for="videoTargetPlatform" class="block text-xs font-bold text-slate-600 mb-1">Platform Video AI</label>
+              <select id="videoTargetPlatform" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-orange-500 outline-none text-sm font-medium text-slate-800">
+                <option value="Veo 3 / Gemini Video">Veo 3 / Gemini Video</option>
+                <option value="Sora (OpenAI)">Sora</option>
+                <option value="Kling AI">Kling AI</option>
+                <option value="Runway Gen-4">Runway Gen-4</option>
+                <option value="Pika / Luma Dream Machine">Pika / Luma</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- PENGATURAN UMUM OUTPUT (Berlaku untuk semua mode) -->
+        <div class="mt-5 pt-5 border-t border-slate-200/70 space-y-4">
+          <div id="generalOptionsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div id="targetPlatformWrap">
+              <label for="targetPlatform" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target AI</label>
+              <select id="targetPlatform" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-xs font-semibold text-slate-800">
+                <option value="Gemini Image & Universal">Gemini / Universal</option>
+                <option value="Midjourney v7">Midjourney v7</option>
+                <option value="Flux & SDXL">Flux / SDXL</option>
+                <option value="Video AI (Veo / Sora)">Veo / Sora (Video)</option>
+              </select>
+            </div>
+            <div>
+              <label for="aspectRatio" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Rasio</label>
+              <select id="aspectRatio" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-xs font-semibold text-slate-800">
+                <option value="1:1">1:1 (Persegi)</option>
+                <option value="16:9">16:9 (Lanskap)</option>
+                <option value="9:16">9:16 (Vertikal)</option>
+                <option value="4:3">4:3 (Klasik)</option>
+                <option value="3:4">3:4 (Potret)</option>
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label for="detailLevel" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kedalaman</label>
+              <select id="detailLevel" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 outline-none text-xs font-semibold text-slate-800">
+                <option value="Lengkap & Presisi">Lengkap (Pro)</option>
+                <option value="Ultra Detail Teknis">Ultra Detail</option>
+                <option value="Padat & Efektif">Ringkas Padat</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <button id="generateBtn" type="button"
+            class="btn-gradient w-full py-3.5 px-5 rounded-2xl text-white font-extrabold text-sm sm:text-base shadow-glow flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2C12 8.2 15.8 12 22 12C15.8 12 12 15.8 12 22C12 15.8 8.2 12 2 12C8.2 12 12 8.2 12 2Z"/>
+            </svg>
+            <span id="generateBtnText">Analisis &amp; Buat Reverse Prompt</span>
+          </button>
+
+          <!-- Info Ringkas Keamanan & Powered -->
+          <p class="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Diproses aman langsung oleh Google Gemini AI • Riwayat tersimpan lokal
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- KOLOM KANAN: HASIL OUTPUT & STUDIO PREVIEW            -->
+      <!-- ===================================================== -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- 1. EMPTY STATE (Tampil sebelum ada hasil) -->
+        <div id="resultEmpty" class="glass-panel rounded-[28px] shadow-soft border border-white p-7 sm:p-10 text-center flex flex-col items-center justify-center min-h-[460px]">
+          <div class="relative mb-5">
+            <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100 flex items-center justify-center shadow-inner">
+              <svg class="w-10 h-10 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+              </svg>
+            </div>
+            <span class="absolute -bottom-1 -right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-pink-500 text-white text-[10px] font-bold shadow">AI Ready</span>
+          </div>
+
+          <h3 class="text-xl font-extrabold text-slate-900">Hasil Prompt Lengkap Akan Muncul di Sini</h3>
+          <p class="text-sm text-slate-500 max-w-md mt-2 leading-relaxed">
+            Unggah gambar di sebelah kiri atau beralih ke tab <strong class="text-indigo-600">Deskripsi → Lengkap</strong> untuk mengubah ide singkat menjadi prompt siap produksi.
+          </p>
+
+          <!-- Fitur Preview Pills -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-7 w-full max-w-lg text-left">
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-indigo-100/80 shadow-sm">
+              <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-2 text-xs font-extrabold">EN/ID</div>
+              <p class="text-xs font-bold text-slate-800">Bilingual Otomatis</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Prompt Inggris presisi + versi Indonesia lengkap.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-emerald-100/80 shadow-sm">
+              <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2 text-sm font-bold">🎮</div>
+              <p class="text-xs font-bold text-slate-800">Game Edukasi Live</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Blueprint belajar + langsung mainkan versi HTML5 AI.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-orange-100/80 shadow-sm">
+              <div class="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-2 text-sm font-bold">🎬</div>
+              <p class="text-xs font-bold text-slate-800">Storyboard Video AI</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Pecah adegan per shot, kamera, SFX &amp; narasi VO.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-pink-100/80 shadow-sm">
+              <div class="w-8 h-8 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center mb-2 text-sm font-bold">🖼️</div>
+              <p class="text-xs font-bold text-slate-800">Uji Visual AI</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Generate preview gambar / keyframe langsung dari prompt.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. LOADING STATE -->
+        <div id="resultLoading" class="hidden glass-panel rounded-[28px] shadow-soft border border-white p-6 sm:p-8 space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-white animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900" id="loadingTitle">Gemini AI sedang bekerja...</h3>
+              <p class="text-xs text-slate-500" id="loadingSubtitle">Menganalisis struktur visual, cahaya, dan komposisi terbaik.</p>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <div class="h-4 w-36 rounded-full shimmer"></div>
+            <div class="h-28 w-full rounded-2xl shimmer"></div>
+            <div class="h-4 w-44 rounded-full shimmer mt-4"></div>
+            <div class="h-20 w-full rounded-2xl shimmer"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+              <div class="h-20 rounded-2xl shimmer"></div>
+              <div class="h-20 rounded-2xl shimmer"></div>
+              <div class="h-20 rounded-2xl shimmer col-span-2 sm:col-span-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. RESULT CONTENT -->
+        <div id="resultContent" class="hidden space-y-5 fade-up">
+
+          <!-- Kartu Prompt Utama -->
+          <div class="glass-panel rounded-[28px] shadow-soft border border-white p-5 sm:p-6 space-y-4">
+            
+            <!-- Top Bar Hasil: Judul, Platform & Skor Kualitas -->
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span id="resModeBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold">Reverse Prompt</span>
+                  <span id="resPlatformBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[11px] font-bold">Gemini / Universal</span>
+                </div>
+                <h3 id="resTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">Judul Konsep Visual</h3>
+              </div>
+
+              <!-- Skor Kualitas Prompt -->
+              <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/70 shrink-0">
+                <div class="text-right leading-none">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">Skor Prompt</span>
+                  <span id="resScore" class="text-lg font-extrabold text-emerald-600">95/100</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-tab Variasi Prompt (Lengkap / Ringkas / Khusus Platform) -->
+            <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/60 w-fit">
+              <button type="button" data-variant="full" class="variant-tab px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-white text-indigo-700 shadow-sm">Lengkap (Pro)</button>
+              <button type="button" data-variant="short" class="variant-tab px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-indigo-700">Ringkas</button>
+              <button type="button" data-variant="platform" class="variant-tab px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-indigo-700">Format Platform</button>
+            </div>
+
+            <!-- Prompt Utama (Bahasa Inggris — Bisa Diedit Langsung) -->
+            <div class="rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/60 border border-indigo-200/70 p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                  Prompt Utama (English • Siap Pakai)
+                </span>
+                <span id="promptWordCount" class="text-[11px] font-mono text-slate-500">0 kata</span>
+              </div>
+              <textarea id="resPromptEn" rows="5"
+                class="w-full bg-white/90 rounded-xl border border-indigo-100 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none p-3 text-sm text-slate-800 leading-relaxed font-medium resize-y"></textarea>
+              
+              <!-- Tombol Aksi Prompt Utama -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" data-copy-target="resPromptEn"
+                  class="copy-btn flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                  Salin Prompt
+                </button>
+
+                <button id="testImageBtn" type="button"
+                  class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-bold shadow-sm transition-all">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                    <circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                  </svg>
+                  <span id="testImageBtnText">Uji Jadi Gambar AI</span>
+                </button>
+
+                <!-- Tombol Khusus Game Edukasi: Generate & Mainkan -->
+                <button id="playGameBtn" type="button"
+                  class="hidden flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs font-bold shadow-sm transition-all">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="6 3 20 12 6 21 6 3"/>
+                  </svg>
+                  <span>Buat &amp; Mainkan Game</span>
+                </button>
+
+                <button id="exportTxtBtn" type="button"
+                  class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition-all">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                  </svg>
+                  Unduh .TXT
+                </button>
+              </div>
+            </div>
+
+            <!-- Prompt Versi Bahasa Indonesia -->
+            <div class="rounded-2xl bg-sky-50/70 border border-sky-200/70 p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                  Versi Bahasa Indonesia Lengkap
+                </span>
+                <button type="button" data-copy-target="resPromptId"
+                  class="copy-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-bold transition-colors">
+                  Salin
+                </button>
+              </div>
+              <textarea id="resPromptId" rows="3"
+                class="w-full bg-white/85 rounded-xl border border-sky-100 focus:border-sky-400 outline-none p-3 text-sm text-slate-700 leading-relaxed resize-y"></textarea>
+            </div>
+
+            <!-- Sempurnakan Cepat (Quick Refine Chips) -->
+            <div class="pt-1">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Sempurnakan Instan dengan Gemini AI</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-refine="Buat jauh lebih fotorealistik dengan detail tekstur kulit, serat, dan optik kamera nyata" class="refine-btn px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition-all">+ Lebih Realistis</button>
+                <button type="button" data-refine="Buat atmosfer lebih cerah, segar, modern, dan warna yang hidup (vibrant daylight)" class="refine-btn px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-700 text-xs font-semibold transition-all">+ Lebih Cerah</button>
+                <button type="button" data-refine="Tambahkan nuansa sinematik ala film layar lebar dengan depth of field dan color grading premium" class="refine-btn px-3 py-1.5 rounded-xl bg-white hover:bg-violet-50 border border-slate-200 hover:border-violet-300 text-slate-700 hover:text-violet-700 text-xs font-semibold transition-all">+ Sinematik</button>
+                <button type="button" data-refine="Ubah gaya visual menjadi 3D render modern lembut yang cocok untuk aset kreatif/brand" class="refine-btn px-3 py-1.5 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-700 hover:text-pink-700 text-xs font-semibold transition-all">+ Gaya 3D</button>
+                <button type="button" data-refine="Adaptasikan menjadi prompt video sinematik dengan instruksi pergerakan kamera, tempo, dan gerakan subjek" class="refine-btn px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-700 text-xs font-semibold transition-all">+ Jadi Prompt Video</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL UJI PREVIEW GAMBAR AI (Muncul saat tombol diklik) -->
+          <div id="aiPreviewPanel" class="hidden glass-panel rounded-[28px] shadow-soft border border-pink-200/80 p-5 sm:p-6 space-y-4 fade-up">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3a2 2 0 0 0-2.8 0L6 21"/></svg>
+                </div>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Hasil Uji Visual Gemini Image</h4>
+                  <p class="text-[11px] text-slate-500">Visualisasi langsung dari Prompt Utama di atas</p>
+                </div>
+              </div>
+              <button id="closeAiPreviewBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+
+            <!-- Loading Gambar AI -->
+            <div id="aiPreviewLoading" class="hidden rounded-2xl shimmer h-72 flex flex-col items-center justify-center gap-2 text-slate-600">
+              <svg class="w-8 h-8 text-pink-500 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span class="text-xs font-bold">Merender preview gambar dengan Gemini AI...</span>
+            </div>
+
+            <!-- Gambar Hasil Render -->
+            <div id="aiPreviewResult" class="hidden space-y-3">
+              <div class="rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 flex items-center justify-center">
+                <img id="aiGeneratedImg" src="" alt="Hasil uji visual AI" class="w-full max-h-[460px] object-contain" />
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button id="regenPreviewBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">Buat Ulang</button>
+                <a id="downloadAiImgBtn" href="#" download="ide-mei-mendrofa-ai.png" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs font-bold shadow-sm transition-opacity">Unduh Gambar (PNG)</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL LIVE GAME EDUKASI INTERAKTIF (Muncul saat Buat & Mainkan Game diklik) -->
+          <div id="gamePreviewPanel" class="hidden glass-panel rounded-[28px] shadow-soft border border-emerald-200/90 p-5 sm:p-6 space-y-4 fade-up">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">Arena Main Game Edukasi AI</h4>
+                  <p class="text-[11px] text-slate-500">Siap dimainkan langsung atau diunduh sebagai file .HTML offline</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="expandGameBtn" type="button" title="Perbesar / Perkecil"
+                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors">Perbesar</button>
+                <button id="closeGamePreviewBtn" type="button" title="Tutup arena game"
+                  class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Loading Game AI -->
+            <div id="gamePreviewLoading" class="hidden rounded-2xl shimmer h-80 flex flex-col items-center justify-center gap-2.5 text-slate-600 px-4 text-center">
+              <svg class="w-9 h-9 text-emerald-600 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span class="text-sm font-extrabold text-slate-800">Gemini AI sedang membangun kode Game Edukasi...</span>
+              <span class="text-xs text-slate-500">Merangkai soal, skor, animasi cerah &amp; kontrol ramah layar sentuh.</span>
+            </div>
+
+            <!-- Hasil Iframe Game Interaktif -->
+            <div id="gamePreviewResult" class="hidden flex-1 flex flex-col space-y-3 min-h-0">
+              <div class="flex-1 rounded-2xl overflow-hidden border border-emerald-200 bg-white shadow-inner min-h-[460px]">
+                <iframe id="gamePreviewIframe" title="Pratinjau Game Edukasi Interaktif"
+                  sandbox="allow-scripts"
+                  class="w-full h-full min-h-[460px] sm:min-h-[520px] border-0 bg-white"></iframe>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">Tip: Bagikan file <strong>.HTML</strong> ke siswa agar bisa dibuka di HP/laptop tanpa instalasi.</span>
+                <div class="flex items-center gap-2">
+                  <button id="regenGameBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">Buat Ulang Game</button>
+                  <button id="downloadGameBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-xs font-bold shadow-sm transition-opacity">Unduh Game (.HTML)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL BLUEPRINT GAME EDUKASI (Muncul otomatis pada hasil mode Game) -->
+          <div id="gameBlueprintPanel" class="hidden glass-panel rounded-[28px] shadow-soft border border-emerald-200/80 p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h4 class="text-sm font-extrabold text-emerald-800 flex items-center gap-1.5">🎮 Blueprint Desain Game Edukasi</h4>
+                <p class="text-xs text-slate-500">Struktur pedagogi, aturan main, sistem skor &amp; contoh tantangan level.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">Siap Coding</span>
+            </div>
+            <div id="gameBlueprintMeta" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div>
+              <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Rancangan Level &amp; Contoh Tantangan</span>
+              <div id="gameLevelsList" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- PANEL STORYBOARD VIDEO AI (Muncul otomatis pada hasil mode Video) -->
+          <div id="videoStoryboardPanel" class="hidden glass-panel rounded-[28px] shadow-soft border border-orange-200/80 p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h4 class="text-sm font-extrabold text-orange-700 flex items-center gap-1.5">🎬 Storyboard Adegan &amp; Audio Video AI</h4>
+                <p class="text-xs text-slate-500">Pecahan shot siap ditempel ke Veo, Sora, Kling, atau Runway.</p>
+              </div>
+              <span id="videoShotCountBadge" class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold">0 Shot</span>
+            </div>
+            <div id="videoStoryboardList" class="space-y-3"></div>
+          </div>
+
+          <!-- KARTU BEDAH ANATOMI VISUAL & PALET WARNA -->
+          <div class="glass-panel rounded-[28px] shadow-soft border border-white p-5 sm:p-6 space-y-5">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900">Bedah Anatomi Prompt</h4>
+              <p class="text-xs text-slate-500">Rincian elemen penting yang menyusun kualitas visual.</p>
+            </div>
+
+            <div id="anatomyGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+
+            <!-- Palet Warna Rekomendasi -->
+            <div class="pt-3 border-t border-slate-200/70">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Palet Warna Harmonis</span>
+                <span class="text-[11px] text-slate-400">Klik warna untuk salin Hex</span>
+              </div>
+              <div id="paletteRow" class="flex flex-wrap gap-2.5">
+                <!-- Diisi dinamis -->
+              </div>
+            </div>
+          </div>
+
+          <!-- KARTU NEGATIVE PROMPT & TIPS OPTIMASI -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="glass-panel rounded-[24px] shadow-card border border-white p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-rose-600">Negative Prompt</span>
+                <button type="button" data-copy-target="resNegative"
+                  class="copy-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold transition-colors">Salin</button>
+              </div>
+              <textarea id="resNegative" rows="3" readonly
+                class="w-full bg-rose-50/40 rounded-xl border border-rose-100 p-2.5 text-xs font-mono text-slate-600 leading-relaxed resize-none outline-none"></textarea>
+            </div>
+
+            <div class="glass-panel rounded-[24px] shadow-card border border-white p-5 space-y-2.5">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
+                💡 Tips &amp; Analisis AI
+              </span>
+              <p id="resTips" class="text-xs text-slate-600 leading-relaxed"></p>
+              <div id="resKeywords" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- FOOTER BERSIH -->
+  <footer class="w-full border-t border-indigo-100/70 bg-white/50 backdrop-blur-md py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2 font-semibold text-slate-700">
+        <span class="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500"></span>
+        <span>Ide Mei Mendrofa</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-normal text-slate-500">Reverse Prompt &amp; Prompt Enhancer</span>
+      </div>
+      <div>Ditenagai oleh <strong class="text-indigo-600">Google Gemini AI</strong></div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- DRAWER RIWAYAT TERSIMPAN (LOCALSTORAGE)                   -->
+  <!-- ========================================================= -->
+  <div id="historyOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-sm transition-opacity"></div>
+  <aside id="historyDrawer" aria-label="Riwayat Prompt"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+    
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">Riwayat Prompt</h3>
+        <p class="text-xs text-slate-500">Tersimpan otomatis di perangkat kamu</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearHistoryBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">Hapus Semua</button>
+        <button id="closeHistoryBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bar Konfirmasi Hapus (Pengganti confirm()) -->
+    <div id="clearConfirmBar" class="hidden px-5 py-3 bg-rose-50 border-b border-rose-100 flex items-center justify-between gap-3">
+      <span class="text-xs font-semibold text-rose-700">Yakin hapus semua riwayat?</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="cancelClearBtn" type="button" class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600">Batal</button>
+        <button id="confirmClearBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-xs font-bold text-white">Ya, Hapus</button>
+      </div>
+    </div>
+
+    <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3">
+      <!-- Daftar riwayat dinamis -->
+    </div>
+  </aside>
+
+  <!-- TOAST NOTIFICATION CONTAINER (Pengganti alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIKA JAVASCRIPT & INTEGRASI GEMINI API                  -->
+  <!-- ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================
+      // KONFIGURASI API GEMINI
+      // =====================================================
+      // Biarkan apiKey kosong; runtime lingkungan akan menyuntikkannya secara otomatis.
+      const apiKey = "";
+      const TEXT_MODEL = "gemini-3-flash-preview";
+      const IMAGE_MODEL = "gemini-3.1-flash-image";
+      const STORAGE_KEY = "ide_mei_mendrofa_prompt_history_v1";
+
+      // State Aplikasi
+      const state = {
+        mode: 'reverse', // 'reverse' | 'expand' | 'remix' | 'game' | 'video'
+        imageData: null, // { base64, mimeType, fileName, sizeLabel, thumbUrl }
+        currentResult: null,
+        activeVariant: 'full', // 'full' | 'short' | 'platform'
+        isGenerating: false,
+        generatedGameHtml: '',
+        isGameExpanded: false,
+        history: [],
+      };
+
+      // Bank ide acak untuk tombol "Ide Acak"
+      const RANDOM_IDEAS = [
+        "Kedai kopi minimalis modern berjendela kaca besar di pagi hari dengan tanaman monstera dan uap kopi hangat",
+        "Astronaut lucu bermain gitar akustik di padang bunga matahari cerah dengan latar langit biru pastel",
+        "Sepatu sneakers futuristik warna putih biru elektrik melayang di atas podium geometris dengan percikan cahaya",
+        "Potret editorial wanita Indonesia mengenakan kebaya modern putih di tepi sawah hijau Ubud saat matahari terbit",
+        "Ilustrasi 3D isometric kamar kerja kreator digital yang estetik, cerah, penuh tanaman hias dan cahaya alami",
+        "Es matcha latte berlapis krim susu di gelas kaca bening dengan es batu kristal dan latar meja kayu cerah",
+        "Mobil listrik sport warna mint pastel melaju di jalan pesisir tropis dengan langit cerah berawan lembut",
+        "Desain kemasan madu hutan alami berbentuk botol heksagonal kaca dengan bunga liarnya di atas batu alam"
+      ];
+
+      const RANDOM_GAME_IDEAS = [
+        "Belajar membaca jam analog dan waktu kegiatan sehari-hari untuk siswa SD kelas 2 dengan tema kota ceria",
+        "Menyusun rantai makanan ekosistem sawah (padi, belalang, katak, ular, elang) dalam bentuk drag & drop seru",
+        "Kuis cepat tabel periodik unsur kimia dasar (lambang & manfaat) untuk siswa SMA dengan gaya neon sains cerah",
+        "Mengenal bagian-bagian tubuh tumbuhan dan fungsinya untuk siswa SD kelas 4 dengan ilustrasi kebun pastel",
+        "Petualangan sejarah perjuangan kemerdekaan Indonesia dan pahlawan nasional dari berbagai daerah"
+      ];
+
+      const RANDOM_VIDEO_IDEAS = [
+        "Video pendek 30 detik tentang cara menghemat air di rumah dengan animasi 3D cerah, karakter ceria, dan narasi singkat",
+        "Video produk parfum botanical kaca bening di taman bunga pagi dengan gerakan kamera orbit halus dan kilauan embun",
+        "Dokumenter pendek sinematik 15 detik pengrajin tenun tradisional Nusantara dengan cahaya hangat jendela kayu",
+        "Animasi edukasi 30 detik perjalanan sebutir benih jagung tumbuh menjadi tanaman subur dalam time-lapse warna cerah",
+        "Intro pembuka channel YouTube teknologi modern yang bersih, cerah, dinamis, dengan elemen 3D pastel melayang"
+      ];
+
+      // Referensi Elemen DOM
+      const el = {
+        modeTabs: document.querySelectorAll('.mode-tab'),
+        modePanels: {
+          reverse: document.getElementById('panel-reverse'),
+          expand: document.getElementById('panel-expand'),
+          remix: document.getElementById('panel-remix'),
+          game: document.getElementById('panel-game'),
+          video: document.getElementById('panel-video'),
+        },
+        dropzone: document.getElementById('dropzone'),
+        imageInput: document.getElementById('imageInput'),
+        dropzoneEmpty: document.getElementById('dropzoneEmpty'),
+        dropzonePreview: document.getElementById('dropzonePreview'),
+        previewImg: document.getElementById('previewImg'),
+        removeImgBtn: document.getElementById('removeImgBtn'),
+        imgMetaText: document.getElementById('imgMetaText'),
+        focusPills: document.querySelectorAll('.focus-pill'),
+        reverseExtra: document.getElementById('reverseExtra'),
+
+        shortDescInput: document.getElementById('shortDescInput'),
+        shortDescCount: document.getElementById('shortDescCount'),
+        randomIdeaBtn: document.getElementById('randomIdeaBtn'),
+        expandMedium: document.getElementById('expandMedium'),
+        expandMood: document.getElementById('expandMood'),
+        expandLighting: document.getElementById('expandLighting'),
+
+        existingPromptInput: document.getElementById('existingPromptInput'),
+        remixInstruction: document.getElementById('remixInstruction'),
+
+        gameTopicInput: document.getElementById('gameTopicInput'),
+        randomGameBtn: document.getElementById('randomGameBtn'),
+        gameAudience: document.getElementById('gameAudience'),
+        gameMechanic: document.getElementById('gameMechanic'),
+        gameVisualStyle: document.getElementById('gameVisualStyle'),
+        gameLevelCount: document.getElementById('gameLevelCount'),
+        gameTargetPlatform: document.getElementById('gameTargetPlatform'),
+        gameIncludeFeedback: document.getElementById('gameIncludeFeedback'),
+
+        videoIdeaInput: document.getElementById('videoIdeaInput'),
+        randomVideoBtn: document.getElementById('randomVideoBtn'),
+        videoStyle: document.getElementById('videoStyle'),
+        videoCamera: document.getElementById('videoCamera'),
+        videoDuration: document.getElementById('videoDuration'),
+        videoAudio: document.getElementById('videoAudio'),
+        videoMood: document.getElementById('videoMood'),
+        videoTargetPlatform: document.getElementById('videoTargetPlatform'),
+
+        generalOptionsGrid: document.getElementById('generalOptionsGrid'),
+        targetPlatformWrap: document.getElementById('targetPlatformWrap'),
+        targetPlatform: document.getElementById('targetPlatform'),
+        aspectRatio: document.getElementById('aspectRatio'),
+        detailLevel: document.getElementById('detailLevel'),
+        generateBtn: document.getElementById('generateBtn'),
+        generateBtnText: document.getElementById('generateBtnText'),
+
+        resultEmpty: document.getElementById('resultEmpty'),
+        resultLoading: document.getElementById('resultLoading'),
+        loadingTitle: document.getElementById('loadingTitle'),
+        loadingSubtitle: document.getElementById('loadingSubtitle'),
+        resultContent: document.getElementById('resultContent'),
+
+        resModeBadge: document.getElementById('resModeBadge'),
+        resPlatformBadge: document.getElementById('resPlatformBadge'),
+        resTitle: document.getElementById('resTitle'),
+        resScore: document.getElementById('resScore'),
+        variantTabs: document.querySelectorAll('.variant-tab'),
+        resPromptEn: document.getElementById('resPromptEn'),
+        promptWordCount: document.getElementById('promptWordCount'),
+        resPromptId: document.getElementById('resPromptId'),
+        resNegative: document.getElementById('resNegative'),
+        resTips: document.getElementById('resTips'),
+        resKeywords: document.getElementById('resKeywords'),
+        anatomyGrid: document.getElementById('anatomyGrid'),
+        paletteRow: document.getElementById('paletteRow'),
+        exportTxtBtn: document.getElementById('exportTxtBtn'),
+
+        testImageBtn: document.getElementById('testImageBtn'),
+        testImageBtnText: document.getElementById('testImageBtnText'),
+        playGameBtn: document.getElementById('playGameBtn'),
+        aiPreviewPanel: document.getElementById('aiPreviewPanel'),
+        aiPreviewLoading: document.getElementById('aiPreviewLoading'),
+        aiPreviewResult: document.getElementById('aiPreviewResult'),
+        aiGeneratedImg: document.getElementById('aiGeneratedImg'),
+        downloadAiImgBtn: document.getElementById('downloadAiImgBtn'),
+        closeAiPreviewBtn: document.getElementById('closeAiPreviewBtn'),
+        regenPreviewBtn: document.getElementById('regenPreviewBtn'),
+
+        gamePreviewPanel: document.getElementById('gamePreviewPanel'),
+        gamePreviewLoading: document.getElementById('gamePreviewLoading'),
+        gamePreviewResult: document.getElementById('gamePreviewResult'),
+        gamePreviewIframe: document.getElementById('gamePreviewIframe'),
+        expandGameBtn: document.getElementById('expandGameBtn'),
+        closeGamePreviewBtn: document.getElementById('closeGamePreviewBtn'),
+        regenGameBtn: document.getElementById('regenGameBtn'),
+        downloadGameBtn: document.getElementById('downloadGameBtn'),
+
+        gameBlueprintPanel: document.getElementById('gameBlueprintPanel'),
+        gameBlueprintMeta: document.getElementById('gameBlueprintMeta'),
+        gameLevelsList: document.getElementById('gameLevelsList'),
+
+        videoStoryboardPanel: document.getElementById('videoStoryboardPanel'),
+        videoShotCountBadge: document.getElementById('videoShotCountBadge'),
+        videoStoryboardList: document.getElementById('videoStoryboardList'),
+
+        openHistoryBtn: document.getElementById('openHistoryBtn'),
+        closeHistoryBtn: document.getElementById('closeHistoryBtn'),
+        historyOverlay: document.getElementById('historyOverlay'),
+        historyDrawer: document.getElementById('historyDrawer'),
+        historyList: document.getElementById('historyList'),
+        historyBadge: document.getElementById('historyBadge'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        clearConfirmBar: document.getElementById('clearConfirmBar'),
+        cancelClearBtn: document.getElementById('cancelClearBtn'),
+        confirmClearBtn: document.getElementById('confirmClearBtn'),
+
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // =====================================================
+      // UTILITAS UI (Toast, Copy Aman iFrame, Word Count)
+      // =====================================================
+      function showToast(message, type = 'info') {
+        const colors = {
+          success: 'bg-emerald-600 text-white shadow-emerald-600/30',
+          error: 'bg-rose-600 text-white shadow-rose-600/30',
+          info: 'bg-slate-900 text-white shadow-slate-900/25',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-3 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-3');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-3');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      // Copy ke clipboard kompatibel iframe menggunakan document.execCommand('copy')
+      function copyTextSafe(text, successMsg = 'Berhasil disalin!') {
+        if (!text || !text.trim()) {
+          showToast('Tidak ada teks untuk disalin.', 'error');
+          return;
+        }
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          temp.style.left = '-9999px';
+          document.body.appendChild(temp);
+          temp.select();
+          temp.setSelectionRange(0, temp.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(temp);
+          if (ok) {
+            showToast(successMsg, 'success');
+          } else {
+            showToast('Gagal menyalin otomatis. Silakan salin manual.', 'error');
+          }
+        } catch (err) {
+          showToast('Gagal menyalin teks.', 'error');
+        }
+      }
+
+      function updateWordCount() {
+        const words = (el.resPromptEn.value || '').trim().split(/\s+/).filter(Boolean).length;
+        el.promptWordCount.textContent = `${words} kata`;
+      }
+
+      // =====================================================
+      // HELPER EXPONENTIAL BACKOFF UNTUK GEMINI API
+      // =====================================================
+      async function fetchWithBackoff(url, options, maxRetries = 3) {
+        let lastError = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const response = await fetch(url, options);
+            if (response.ok) return response;
+
+            // Jika throttling (429) atau gangguan sementara (5xx), lakukan retry
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              const delayMs = 1000 * Math.pow(2, attempt);
+              await new Promise(resolve => setTimeout(resolve, delayMs));
+              continue;
+            }
+
+            let errDetail = `HTTP ${response.status}`;
+            try {
+              const errJson = await response.json();
+              if (errJson?.error?.message) errDetail = errJson.error.message;
+            } catch (_) {}
+            throw new Error(errDetail);
+          } catch (err) {
+            lastError = err;
+            if (attempt < maxRetries) {
+              const delayMs = 1000 * Math.pow(2, attempt);
+              await new Promise(resolve => setTimeout(resolve, delayMs));
+            } else {
+              throw lastError;
+            }
+          }
+        }
+        throw lastError;
+      }
+
+      // =====================================================
+      // PEMROSESAN & KOMPRESI GAMBAR (UNTUK REVERSE PROMPT)
+      // =====================================================
+      function processImageFile(file) {
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          showToast('File harus berupa gambar (JPG, PNG, WEBP, atau GIF).', 'error');
+          return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+          showToast('Ukuran gambar maksimal 20 MB.', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => showToast('Gagal membaca file gambar.', 'error');
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => showToast('Gambar rusak atau format tidak didukung.', 'error');
+          img.onload = () => {
+            try {
+              // Kompresi utama untuk payload API (maks 1280px sisi terpanjang)
+              const MAX_DIM = 1280;
+              let w = img.naturalWidth;
+              let h = img.naturalHeight;
+              if (w > MAX_DIM || h > MAX_DIM) {
+                const ratio = Math.min(MAX_DIM / w, MAX_DIM / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+              const base64 = dataUrl.split(',')[1];
+
+              // Thumbnail kecil untuk riwayat localStorage (maks 140px)
+              const thumbScale = Math.min(140 / w, 140 / h, 1);
+              const tCanvas = document.createElement('canvas');
+              tCanvas.width = Math.max(1, Math.round(w * thumbScale));
+              tCanvas.height = Math.max(1, Math.round(h * thumbScale));
+              tCanvas.getContext('2d').drawImage(canvas, 0, 0, tCanvas.width, tCanvas.height);
+              const thumbUrl = tCanvas.toDataURL('image/jpeg', 0.55);
+
+              const sizeKb = Math.round((file.size || 0) / 1024);
+              const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+
+              state.imageData = {
+                base64,
+                mimeType: 'image/jpeg',
+                fileName: file.name || 'gambar-tempelan.jpg',
+                sizeLabel,
+                thumbUrl,
+              };
+
+              el.previewImg.src = dataUrl;
+              el.imgMetaText.textContent = `${state.imageData.fileName} • ${w}×${h}px (${sizeLabel})`;
+              el.dropzoneEmpty.classList.add('hidden');
+              el.dropzonePreview.classList.remove('hidden');
+              showToast('Gambar siap dianalisis!', 'success');
+            } catch (err) {
+              showToast('Gagal memproses gambar. Coba file lain.', 'error');
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function clearImageSelection(e) {
+        if (e) e.stopPropagation();
+        state.imageData = null;
+        el.imageInput.value = '';
+        el.previewImg.src = '';
+        el.dropzonePreview.classList.add('hidden');
+        el.dropzoneEmpty.classList.remove('hidden');
+      }
+
+      // =====================================================
+      // SKEMA JSON TERSTRUKTUR UNTUK GEMINI AI
+      // =====================================================
+      const PROMPT_RESULT_SCHEMA = {
+        type: "OBJECT",
+        properties: {
+          title: { type: "STRING" },
+          prompt_en_full: { type: "STRING" },
+          prompt_en_short: { type: "STRING" },
+          prompt_platform_formatted: { type: "STRING" },
+          prompt_id_full: { type: "STRING" },
+          negative_prompt: { type: "STRING" },
+          quality_score: { type: "INTEGER" },
+          tips_id: { type: "STRING" },
+          keywords: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          },
+          anatomy: {
+            type: "OBJECT",
+            properties: {
+              subject: { type: "STRING" },
+              style_medium: { type: "STRING" },
+              lighting_atmosphere: { type: "STRING" },
+              camera_composition: { type: "STRING" },
+              environment_details: { type: "STRING" },
+              technical_params: { type: "STRING" }
+            },
+            required: ["subject", "style_medium", "lighting_atmosphere", "camera_composition", "environment_details", "technical_params"]
+          },
+          color_palette: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                hex: { type: "STRING" },
+                name: { type: "STRING" }
+              },
+              required: ["hex", "name"]
+            }
+          },
+          game_blueprint: {
+            type: "OBJECT",
+            properties: {
+              learning_objective: { type: "STRING" },
+              core_mechanics: { type: "STRING" },
+              rules_scoring: { type: "STRING" },
+              tech_stack_note: { type: "STRING" },
+              levels_summary: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    level: { type: "STRING" },
+                    challenge: { type: "STRING" },
+                    feedback_hint: { type: "STRING" }
+                  },
+                  required: ["level", "challenge", "feedback_hint"]
+                }
+              }
+            }
+          },
+          video_storyboard: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                shot_number: { type: "STRING" },
+                duration: { type: "STRING" },
+                shot_type: { type: "STRING" },
+                camera_movement: { type: "STRING" },
+                visual_prompt_en: { type: "STRING" },
+                audio_vo_sfx_id: { type: "STRING" }
+              },
+              required: ["shot_number", "duration", "shot_type", "camera_movement", "visual_prompt_en", "audio_vo_sfx_id"]
+            }
+          }
+        },
+        required: [
+          "title",
+          "prompt_en_full",
+          "prompt_en_short",
+          "prompt_platform_formatted",
+          "prompt_id_full",
+          "negative_prompt",
+          "quality_score",
+          "tips_id",
+          "keywords",
+          "anatomy",
+          "color_palette"
+        ]
+      };
+
+      const SYSTEM_INSTRUCTION = `Kamu adalah Senior Prompt Engineer kelas dunia untuk AI generatif gambar dan video (Gemini Image, Midjourney v7, Flux, SDXL, Veo, Sora) dari studio kreatif "Ide Mei Mendrofa".
+Tugasmu selalu menghasilkan output JSON terstruktur yang sangat akurat, kreatif, siap pakai, dan estetis.
+
+Aturan kualitas:
+- prompt_en_full: prompt bahasa Inggris yang kaya, deskriptif, konkret, alami (bukan sekadar keyword sampah), mencakup subjek, aksi/pose, komposisi, pencahayaan, lensa/kamera, tekstur, palet warna, dan nuansa.
+- prompt_en_short: versi ringkas & padat (1-2 kalimat) dari prompt Inggris.
+- prompt_platform_formatted: prompt yang disesuaikan dengan format khas platform target (misalnya parameter --ar, --stylize untuk Midjourney v7; bahasa natural sinematik untuk Gemini/Flux; instruksi gerak kamera & temporal untuk Veo/Sora).
+- prompt_id_full: versi lengkap dan natural dalam Bahasa Indonesia yang mudah dipahami.
+- negative_prompt: daftar elemen yang perlu dihindari agar hasil bersih dan profesional (dalam bahasa Inggris).
+- anatomy: isi setiap bidang dalam Bahasa Indonesia yang ringkas dan informatif.
+- color_palette: 4 hingga 5 warna dominan atau harmonis dengan kode HEX valid (#RRGGBB) dan nama warna singkat Bahasa Indonesia.
+- quality_score: skor integer antara 75 hingga 99 berdasarkan kekayaan & kejelasan prompt.
+- tips_id: 2-3 kalimat saran praktis berbahasa Indonesia untuk memaksimalkan hasil render.
+- keywords: 5-8 kata kunci penting (bahasa Inggris) untuk tag gaya/kualitas.
+- Jika tugas berupa GAME EDUKASI: WAJIB isi objek "game_blueprint" lengkap dalam Bahasa Indonesia (tujuan belajar, mekanik, aturan/skor, catatan teknis, dan 3-5 contoh level/tantangan konkret beserta feedback belajar). prompt_en_full dan prompt_id_full harus berupa mega-prompt komprehensif siap tempel ke AI coding/game builder agar langsung membangun game edukasi utuh, responsif, dan menyenangkan.
+- Jika tugas berupa VIDEO AI: WAJIB isi array "video_storyboard" (1 shot untuk single shot atau 3-6 adegan berurutan sesuai durasi). Tiap shot berisi nomor shot, durasi (mis. 0-5s), shot_type (Wide/Close-Up/Macro), camera_movement, visual_prompt_en yang siap langsung dirender di Veo/Sora/Kling, serta audio_vo_sfx_id berisi naskah Voice-Over Indonesia / musik / SFX.`;
+
+      // =====================================================
+      // PANGGILAN UTAMA GEMINI AI (GENERATE / REFINE)
+      // =====================================================
+      async function runGeminiPromptGeneration(refineDirective = null) {
+        if (state.isGenerating) return;
+
+        let platform = el.targetPlatform.value;
+        const ratio = el.aspectRatio.value;
+        const depth = el.detailLevel.value;
+
+        let parts = [];
+        let modeLabel = '';
+        let modeKey = state.mode;
+        let historyThumb = null;
+        let historyInputSummary = '';
+
+        // Bangun payload sesuai mode aktif atau aksi penyempurnaan cepat
+        if (refineDirective && state.currentResult) {
+          modeKey = state.currentResult.modeKey || state.mode;
+          modeLabel = modeKey === 'game' ? 'Game Edukasi (Remix)' : modeKey === 'video' ? 'Video AI (Remix)' : 'Penyempurnaan AI';
+          platform = state.currentResult.platform || platform;
+          historyInputSummary = refineDirective;
+          const refineText = `Sempurnakan dan kembangkan ulang prompt berikut sesuai instruksi modifikasi pengguna.
+Jenis proyek: ${modeKey}
+Prompt saat ini (EN): ${el.resPromptEn.value}
+Prompt saat ini (ID): ${el.resPromptId.value}
+Instruksi modifikasi: ${refineDirective}
+Target platform: ${platform}
+Rasio aspek: ${ratio}
+Tingkat kedalaman: ${depth}
+Hasilkan JSON lengkap yang sudah disempurnakan${modeKey === 'game' ? ' termasuk game_blueprint terbaru' : ''}${modeKey === 'video' ? ' termasuk video_storyboard terbaru' : ''}.`;
+          parts = [{ text: refineText }];
+        } else if (state.mode === 'reverse') {
+          if (!state.imageData) {
+            showToast('Unggah atau tempel gambar terlebih dahulu untuk Reverse Prompt.', 'error');
+            return;
+          }
+          modeLabel = 'Reverse Prompt';
+          historyThumb = state.imageData.thumbUrl;
+          const selectedFocus = Array.from(el.focusPills)
+            .filter(p => p.classList.contains('active-pill'))
+            .map(p => p.dataset.focus)
+            .join(', ') || 'Semua aspek visual secara menyeluruh';
+          const extra = el.reverseExtra.value.trim();
+          historyInputSummary = extra || state.imageData.fileName;
+
+          const promptText = `Lakukan REVERSE PROMPT ENGINEERING sangat presisi dari gambar yang diunggah ini.
+Bedah setiap detail visual penting agar jika prompt yang dihasilkan dipakai kembali di AI generator, gambarnya dapat direkonstruksi dengan sangat mirip dan estetis.
+
+Fokus analisis prioritas: ${selectedFocus}
+Catatan tambahan pengguna: ${extra || 'Tidak ada'}
+Target AI: ${platform}
+Rasio aspek tujuan: ${ratio}
+Tingkat kedalaman prompt: ${depth}
+
+Perhatikan pencahayaan, arah cahaya, warna kulit/material, tipe lensa/focal length, depth of field, sudut pandang kamera, komposisi, gaya seni/fotografi, suasana, dan detail kecil latar belakang.`;
+
+          parts = [
+            { text: promptText },
+            {
+              inlineData: {
+                mimeType: state.imageData.mimeType,
+                data: state.imageData.base64,
+              }
+            }
+          ];
+        } else if (state.mode === 'expand') {
+          const shortDesc = el.shortDescInput.value.trim();
+          if (shortDesc.length < 3) {
+            showToast('Tuliskan deskripsi singkat ide kamu terlebih dahulu.', 'error');
+            el.shortDescInput.focus();
+            return;
+          }
+          modeLabel = 'Deskripsi → Lengkap';
+          historyInputSummary = shortDesc;
+
+          const promptText = `Kembangkan deskripsi singkat pengguna berikut menjadi PROMPT LENGKAP tingkat profesional yang luar biasa detail, hidup, dan siap digunakan.
+
+Deskripsi singkat pengguna: "${shortDesc}"
+Jenis visual / media: ${el.expandMedium.value}
+Suasana / mood: ${el.expandMood.value}
+Preferensi pencahayaan: ${el.expandLighting.value}
+Target AI: ${platform}
+Rasio aspek: ${ratio}
+Tingkat kedalaman: ${depth}
+
+Pastikan inti ide pengguna tetap terjaga 100%, namun perkaya dengan deskripsi subjek, ekspresi/detail fisik, lingkungan pendukung, komposisi, pencahayaan alami/studio, karakteristik kamera/render, serta harmoni warna.`;
+
+          parts = [{ text: promptText }];
+        } else if (state.mode === 'game') {
+          const topic = el.gameTopicInput.value.trim();
+          if (topic.length < 4) {
+            showToast('Tuliskan topik atau materi pelajaran Game Edukasi terlebih dahulu.', 'error');
+            el.gameTopicInput.focus();
+            return;
+          }
+          modeKey = 'game';
+          modeLabel = 'Game Edukasi';
+          platform = el.gameTargetPlatform.value;
+          historyInputSummary = topic;
+          const withFeedback = el.gameIncludeFeedback.checked
+            ? 'Wajib sertakan feedback penjelasan tiap jawaban, sistem bintang/reward, efek suara lembut Web Audio API, dan tombol besar ramah layar sentuh.'
+            : 'Fokus pada gameplay ringkas dan intuitif.';
+
+          const promptText = `Rancang MEGA-PROMPT dan BLUEPRINT lengkap untuk membuat GAME EDUKASI interaktif yang seru, cerah, dan mendidik.
+
+Topik / materi pelajaran: "${topic}"
+Jenjang / usia target: ${el.gameAudience.value}
+Mekanik / jenis game: ${el.gameMechanic.value}
+Gaya visual & tema: ${el.gameVisualStyle.value}
+Jumlah soal / level: ${el.gameLevelCount.value}
+Target engine / AI: ${platform}
+Rasio tampilan: ${ratio}
+Kebutuhan tambahan: ${withFeedback}
+Tingkat kedalaman: ${depth}
+
+Instruksi penting:
+1. prompt_en_full: prompt super lengkap untuk diberikan ke AI builder (seperti Gemini Canvas / coding AI) agar membangun game edukasi lengkap satu file yang langsung bisa dimainkan (visual, layout, logika permainan, bank soal akurat, scoring, penjelasan edukasi, audio sintetis, responsif mobile).
+2. prompt_en_short: ringkasan konsep game edukasi (1-2 kalimat).
+3. prompt_platform_formatted: prompt teknis yang disesuaikan spesifik dengan ${platform}.
+4. prompt_id_full: versi Bahasa Indonesia lengkap dan jelas agar guru/kreator bisa langsung menggunakannya.
+5. WAJIB isi objek "game_blueprint" lengkap beserta 3–5 rancangan level/contoh soal konkret.`;
+
+          parts = [{ text: promptText }];
+        } else if (state.mode === 'video') {
+          const idea = el.videoIdeaInput.value.trim();
+          if (idea.length < 4) {
+            showToast('Tuliskan ide atau skenario video terlebih dahulu.', 'error');
+            el.videoIdeaInput.focus();
+            return;
+          }
+          modeKey = 'video';
+          modeLabel = 'Video AI';
+          platform = el.videoTargetPlatform.value;
+          historyInputSummary = idea;
+
+          const promptText = `Rancang PROMPT VIDEO AI sinematik dan STORYBOARD adegan lengkap siap produksi.
+
+Ide / skenario video: "${idea}"
+Gaya video: ${el.videoStyle.value}
+Gerakan kamera utama: ${el.videoCamera.value}
+Durasi & struktur: ${el.videoDuration.value}
+Audio / Narasi / SFX: ${el.videoAudio.value}
+Tempo & suasana: ${el.videoMood.value}
+Platform Video AI target: ${platform}
+Rasio aspek: ${ratio}
+Tingkat kedalaman: ${depth}
+
+Instruksi penting:
+1. prompt_en_full: master prompt video bahasa Inggris yang sangat hidup (menjelaskan subjek, aksi berurutan, transisi, pencahayaan, lensa, gerakan kamera, dan nuansa audio/suasana).
+2. prompt_en_short: ringkasan 1 shot utama padat.
+3. prompt_platform_formatted: prompt diformat optimal untuk ${platform} (termasuk hint gerak kamera, durasi & rasio ${ratio}).
+4. prompt_id_full: versi Bahasa Indonesia lengkap termasuk alur visual & saran narasi/SFX.
+5. WAJIB isi array "video_storyboard" berurutan sesuai durasi (${el.videoDuration.value}), tiap shot memiliki visual_prompt_en siap render dan audio_vo_sfx_id (naskah VO Indonesia / SFX / musik).`;
+
+          parts = [{ text: promptText }];
+        } else {
+          const existing = el.existingPromptInput.value.trim();
+          if (existing.length < 5) {
+            showToast('Tempel prompt lama yang ingin dibedah atau di-remix.', 'error');
+            el.existingPromptInput.focus();
+            return;
+          }
+          modeLabel = 'Bedah & Remix';
+          const remix = el.remixInstruction.value.trim() || 'Pertajam kualitas visual, kejelasan komposisi, pencahayaan, dan detail profesional.';
+          historyInputSummary = existing.slice(0, 80);
+
+          const promptText = `Bedah, evaluasi, dan remix prompt lama berikut menjadi prompt baru yang jauh lebih kuat dan rapi.
+
+Prompt asli pengguna: "${existing}"
+Permintaan perubahan / remix: "${remix}"
+Target AI: ${platform}
+Rasio aspek: ${ratio}
+Tingkat kedalaman: ${depth}
+
+Di dalam field tips_id, sertakan evaluasi singkat kelemahan prompt lama dan peningkatan utama yang telah kamu terapkan.`;
+
+          parts = [{ text: promptText }];
+        }
+
+        // Aktifkan status loading
+        setLoadingState(true, modeLabel);
+
+        const payload = {
+          contents: [{ role: 'user', parts }],
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: PROMPT_RESULT_SCHEMA,
+            temperature: 0.7,
+          },
+        };
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+          const response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+          if (!rawText) {
+            throw new Error('Respon Gemini AI kosong atau dibatasi filter keamanan.');
+          }
+
+          // Bersihkan kemungkinan pembungkus markdown codeblock
+          const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          // Susun objek hasil lengkap dengan metadata
+          const finalEntry = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            modeKey,
+            modeLabel,
+            platform,
+            aspectRatio: ratio,
+            inputSummary: historyInputSummary,
+            thumbUrl: historyThumb,
+            result: parsed,
+          };
+
+          state.currentResult = finalEntry;
+          state.activeVariant = 'full';
+          renderResult(finalEntry);
+          saveToHistory(finalEntry);
+
+          // Tutup preview lama jika ada
+          el.aiPreviewPanel.classList.add('hidden');
+          el.gamePreviewPanel.classList.add('hidden');
+          showToast('Prompt lengkap berhasil dibuat oleh Gemini AI!', 'success');
+
+          // Scroll halus ke hasil pada layar mobile/tablet
+          if (window.innerWidth < 1024) {
+            el.resultContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        } catch (err) {
+          showToast(`Gagal memproses: ${err.message || 'Coba ulangi beberapa saat lagi.'}`, 'error');
+          // Kembalikan tampilan sebelumnya
+          el.resultLoading.classList.add('hidden');
+          if (state.currentResult) {
+            el.resultContent.classList.remove('hidden');
+          } else {
+            el.resultEmpty.classList.remove('hidden');
+          }
+        } finally {
+          setLoadingState(false, modeLabel);
+        }
+      }
+
+      function setLoadingState(loading, modeLabel = '') {
+        state.isGenerating = loading;
+        el.generateBtn.disabled = loading;
+        if (loading) {
+          el.resultEmpty.classList.add('hidden');
+          el.resultContent.classList.add('hidden');
+          el.resultLoading.classList.remove('hidden');
+          el.generateBtnText.textContent = 'Memproses dengan Gemini AI...';
+          el.loadingTitle.textContent = modeLabel === 'Reverse Prompt'
+            ? 'Membedah gambar dengan Gemini Vision...'
+            : modeLabel.includes('Game')
+            ? 'Merancang Blueprint & Prompt Game Edukasi...'
+            : modeLabel.includes('Video')
+            ? 'Menyusun Storyboard & Prompt Video AI...'
+            : modeLabel === 'Penyempurnaan AI'
+            ? 'Menyempurnakan kualitas prompt...'
+            : 'Merangkai prompt lengkap kelas pro...';
+          el.loadingSubtitle.textContent = modeLabel.includes('Game')
+            ? 'Menyiapkan tujuan belajar, mekanik permainan, sistem skor & rancangan soal.'
+            : modeLabel.includes('Video')
+            ? 'Mengatur shot adegan, pergerakan kamera, pencahayaan & naskah audio/VO.'
+            : 'Menyusun prompt bilingual, anatomi visual, palet warna & tips optimasi.';
+        } else {
+          el.resultLoading.classList.add('hidden');
+          updateGenerateButtonLabel();
+        }
+      }
+
+      function updateGenerateButtonLabel() {
+        const labels = {
+          reverse: 'Analisis & Buat Reverse Prompt',
+          expand: 'Kembangkan Jadi Prompt Lengkap',
+          remix: 'Bedah & Remix Prompt Sekarang',
+          game: 'Rancang Prompt & Game Edukasi',
+          video: 'Buat Prompt & Storyboard Video AI',
+        };
+        el.generateBtnText.textContent = labels[state.mode] || 'Generate Prompt';
+      }
+
+      // =====================================================
+      // RENDER HASIL PROMPT TERSTRUKTUR
+      // =====================================================
+      function detectResultMode(entry) {
+        if (entry?.modeKey) return entry.modeKey;
+        const lbl = (entry?.modeLabel || '').toLowerCase();
+        if (lbl.includes('game')) return 'game';
+        if (lbl.includes('video')) return 'video';
+        return 'other';
+      }
+
+      function renderResult(entry) {
+        const r = entry.result;
+        const modeKind = detectResultMode(entry);
+        el.resultEmpty.classList.add('hidden');
+        el.resultLoading.classList.add('hidden');
+        el.resultContent.classList.remove('hidden');
+
+        el.resModeBadge.textContent = entry.modeLabel || 'Prompt AI';
+        el.resModeBadge.className = modeKind === 'game'
+          ? 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold'
+          : modeKind === 'video'
+          ? 'px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold'
+          : 'px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold';
+
+        el.resPlatformBadge.textContent = `${entry.platform || 'Universal'} • ${entry.aspectRatio || '1:1'}`;
+        el.resTitle.textContent = r.title || 'Hasil Prompt Lengkap';
+        el.resScore.textContent = `${Math.min(100, Math.max(0, Number(r.quality_score) || 92))}/100`;
+
+        // Tampilkan tombol aksi kontekstual (Mainkan Game / Keyframe Video)
+        el.playGameBtn.classList.toggle('hidden', modeKind !== 'game');
+        el.testImageBtnText.textContent = modeKind === 'video'
+          ? 'Buat Keyframe AI'
+          : modeKind === 'game'
+          ? 'Buat Konsep Visual'
+          : 'Uji Jadi Gambar AI';
+
+        // Tutup panel live preview lama saat berpindah hasil
+        if (!el.gamePreviewPanel.classList.contains('hidden')) {
+          el.gamePreviewPanel.classList.add('hidden');
+          if (state.isGameExpanded) toggleGameFullscreen(false);
+        }
+
+        // Render panel Blueprint Game Edukasi jika ada
+        renderGameBlueprint(modeKind === 'game' ? r.game_blueprint : null);
+
+        // Render panel Storyboard Video AI jika ada
+        renderVideoStoryboard(modeKind === 'video' ? r.video_storyboard : null);
+
+        applyVariantTab(state.activeVariant);
+        el.resPromptId.value = r.prompt_id_full || '';
+        el.resNegative.value = r.negative_prompt || 'blurry, low quality, distorted anatomy, watermark, text';
+        el.resTips.textContent = r.tips_id || 'Gunakan rasio aspek yang sesuai dengan platform publikasi kamu.';
+
+        // Keyword badges
+        el.resKeywords.innerHTML = '';
+        (r.keywords || []).slice(0, 8).forEach(kw => {
+          const span = document.createElement('span');
+          span.className = 'px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-800 text-[10px] font-mono font-semibold cursor-pointer hover:bg-amber-100 transition-colors';
+          span.textContent = kw;
+          span.title = 'Klik untuk salin tag';
+          span.addEventListener('click', () => copyTextSafe(kw, `Tag "${kw}" disalin!`));
+          el.resKeywords.appendChild(span);
+        });
+
+        // Grid Anatomi Visual
+        const anatomyItems = [
+          { key: 'subject', label: 'Subjek & Ekspresi', icon: '🎯', bg: 'bg-indigo-50/70 border-indigo-100', text: 'text-indigo-700' },
+          { key: 'style_medium', label: 'Gaya & Medium', icon: '🎨', bg: 'bg-violet-50/70 border-violet-100', text: 'text-violet-700' },
+          { key: 'lighting_atmosphere', label: 'Pencahayaan & Suasana', icon: '☀️', bg: 'bg-amber-50/70 border-amber-100', text: 'text-amber-700' },
+          { key: 'camera_composition', label: 'Kamera & Komposisi', icon: '📷', bg: 'bg-sky-50/70 border-sky-100', text: 'text-sky-700' },
+          { key: 'environment_details', label: 'Latar & Detail', icon: '🌿', bg: 'bg-emerald-50/70 border-emerald-100', text: 'text-emerald-700' },
+          { key: 'technical_params', label: 'Parameter Teknis', icon: '⚙️', bg: 'bg-pink-50/70 border-pink-100', text: 'text-pink-700' },
+        ];
+        el.anatomyGrid.innerHTML = '';
+        anatomyItems.forEach(item => {
+          const val = r.anatomy?.[item.key] || '-';
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-3.5 ${item.bg}`;
+          card.innerHTML = `
+            <div class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider ${item.text} mb-1">
+              <span>${item.icon}</span><span>${item.label}</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed"></p>
+          `;
+          card.querySelector('p').textContent = val;
+          el.anatomyGrid.appendChild(card);
+        });
+
+        // Palet Warna Interaktif
+        el.paletteRow.innerHTML = '';
+        const palette = Array.isArray(r.color_palette) ? r.color_palette : [];
+        palette.slice(0, 6).forEach(col => {
+          const safeHex = /^#[0-9A-Fa-f]{3,6}$/.test(col.hex) ? col.hex : '#6366f1';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group flex items-center gap-2 px-2.5 py-1.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-sm transition-all';
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-xl shadow-inner border border-black/10 group-hover:scale-110 transition-transform shrink-0" style="background-color:${safeHex}"></span>
+            <span class="text-left leading-tight">
+              <span class="block text-[11px] font-bold text-slate-800">${escapeHtml(col.name || 'Warna')}</span>
+              <span class="block text-[10px] font-mono text-slate-500">${safeHex.toUpperCase()}</span>
+            </span>
+          `;
+          btn.addEventListener('click', () => copyTextSafe(safeHex.toUpperCase(), `Warna ${safeHex.toUpperCase()} disalin!`));
+          el.paletteRow.appendChild(btn);
+        });
+      }
+
+      // Render Blueprint Khusus Game Edukasi
+      function renderGameBlueprint(bp) {
+        if (!bp || (!bp.learning_objective && !bp.core_mechanics)) {
+          el.gameBlueprintPanel.classList.add('hidden');
+          return;
+        }
+        el.gameBlueprintPanel.classList.remove('hidden');
+
+        const cards = [
+          { label: 'Tujuan Pembelajaran', value: bp.learning_objective || '-', cls: 'bg-emerald-50/80 border-emerald-100 text-emerald-700' },
+          { label: 'Mekanik Utama', value: bp.core_mechanics || '-', cls: 'bg-teal-50/80 border-teal-100 text-teal-700' },
+          { label: 'Aturan & Sistem Skor', value: bp.rules_scoring || '-', cls: 'bg-sky-50/80 border-sky-100 text-sky-700' },
+          { label: 'Catatan Teknis', value: bp.tech_stack_note || '-', cls: 'bg-indigo-50/80 border-indigo-100 text-indigo-700' },
+        ];
+        el.gameBlueprintMeta.innerHTML = '';
+        cards.forEach(c => {
+          const box = document.createElement('div');
+          box.className = `rounded-2xl border p-3.5 ${c.cls}`;
+          box.innerHTML = `<span class="block text-[10px] font-extrabold uppercase tracking-wider mb-1"></span><p class="text-xs text-slate-700 leading-relaxed"></p>`;
+          box.querySelector('span').textContent = c.label;
+          box.querySelector('p').textContent = c.value;
+          el.gameBlueprintMeta.appendChild(box);
+        });
+
+        el.gameLevelsList.innerHTML = '';
+        const levels = Array.isArray(bp.levels_summary) ? bp.levels_summary : [];
+        if (levels.length === 0) {
+          el.gameLevelsList.innerHTML = '<p class="text-xs text-slate-400">Klik "Buat &amp; Mainkan Game" untuk langsung menghasilkan bank soal interaktif.</p>';
+          return;
+        }
+        levels.forEach(lv => {
+          const row = document.createElement('div');
+          row.className = 'rounded-2xl bg-white border border-emerald-100 p-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5';
+          row.innerHTML = `
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold shrink-0 w-fit"></span>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs font-bold text-slate-800 leading-relaxed lvl-challenge"></p>
+              <p class="text-[11px] text-emerald-700 bg-emerald-50/80 rounded-lg px-2.5 py-1 lvl-hint"></p>
+            </div>`;
+          row.querySelector('span').textContent = lv.level || 'Level';
+          row.querySelector('.lvl-challenge').textContent = lv.challenge || '';
+          row.querySelector('.lvl-hint').textContent = `💡 Feedback/Petunjuk: ${lv.feedback_hint || '-'}`;
+          el.gameLevelsList.appendChild(row);
+        });
+      }
+
+      // Render Storyboard Adegan Video AI
+      function renderVideoStoryboard(shots) {
+        if (!Array.isArray(shots) || shots.length === 0) {
+          el.videoStoryboardPanel.classList.add('hidden');
+          return;
+        }
+        el.videoStoryboardPanel.classList.remove('hidden');
+        el.videoShotCountBadge.textContent = `${shots.length} Adegan`;
+        el.videoStoryboardList.innerHTML = '';
+
+        shots.forEach((shot, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl bg-gradient-to-br from-orange-50/60 via-white to-amber-50/50 border border-orange-200/70 p-4 space-y-2.5';
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-lg bg-orange-600 text-white text-[11px] font-extrabold shot-num"></span>
+                <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold shot-dur"></span>
+                <span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-700 text-[10px] font-bold shot-type"></span>
+                <span class="px-2 py-0.5 rounded-lg bg-violet-100 text-violet-700 text-[10px] font-bold shot-cam"></span>
+              </div>
+              <button type="button" class="copy-shot-btn px-2.5 py-1 rounded-lg bg-white hover:bg-orange-100 border border-orange-200 text-orange-700 text-[11px] font-bold transition-colors">Salin Prompt Shot</button>
+            </div>
+            <p class="text-xs font-mono text-slate-800 bg-white/90 border border-orange-100 rounded-xl p-2.5 leading-relaxed shot-prompt"></p>
+            <p class="text-xs text-slate-700 bg-amber-50/80 border border-amber-100 rounded-xl px-3 py-2 leading-relaxed shot-audio"></p>`;
+
+          card.querySelector('.shot-num').textContent = shot.shot_number || `Shot ${idx + 1}`;
+          card.querySelector('.shot-dur').textContent = shot.duration || '5s';
+          card.querySelector('.shot-type').textContent = shot.shot_type || 'Medium Shot';
+          card.querySelector('.shot-cam').textContent = `🎥 ${shot.camera_movement || 'Smooth'}`;
+          card.querySelector('.shot-prompt').textContent = shot.visual_prompt_en || '';
+          card.querySelector('.shot-audio').textContent = `🔊 Audio / VO / SFX: ${shot.audio_vo_sfx_id || '-'}`;
+
+          card.querySelector('.copy-shot-btn').addEventListener('click', () => {
+            copyTextSafe(shot.visual_prompt_en || '', `Prompt ${shot.shot_number || `Shot ${idx + 1}`} disalin!`);
+          });
+          el.videoStoryboardList.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function applyVariantTab(variant) {
+        state.activeVariant = variant;
+        el.variantTabs.forEach(tab => {
+          const active = tab.dataset.variant === variant;
+          tab.className = active
+            ? 'variant-tab px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-white text-indigo-700 shadow-sm'
+            : 'variant-tab px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-indigo-700';
+        });
+
+        if (!state.currentResult?.result) return;
+        const r = state.currentResult.result;
+        if (variant === 'short') {
+          el.resPromptEn.value = r.prompt_en_short || r.prompt_en_full || '';
+        } else if (variant === 'platform') {
+          el.resPromptEn.value = r.prompt_platform_formatted || r.prompt_en_full || '';
+        } else {
+          el.resPromptEn.value = r.prompt_en_full || '';
+        }
+        updateWordCount();
+      }
+
+      // =====================================================
+      // UJI PREVIEW GAMBAR DENGAN GEMINI 3.1 FLASH IMAGE
+      // =====================================================
+      async function generateImagePreview() {
+        const promptText = el.resPromptEn.value.trim();
+        if (!promptText) {
+          showToast('Prompt utama masih kosong.', 'error');
+          return;
+        }
+
+        el.aiPreviewPanel.classList.remove('hidden');
+        el.aiPreviewLoading.classList.remove('hidden');
+        el.aiPreviewResult.classList.add('hidden');
+        el.testImageBtn.disabled = true;
+        el.regenPreviewBtn.disabled = true;
+        el.aiPreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Ambil rasio valid yang didukung imageConfig
+        const allowedRatios = ['1:1', '16:9', '9:16', '4:3', '3:4'];
+        const chosenRatio = allowedRatios.includes(el.aspectRatio.value) ? el.aspectRatio.value : '1:1';
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [{ text: promptText }]
+          }],
+          generationConfig: {
+            responseModalities: ['IMAGE'],
+            imageConfig: { aspectRatio: chosenRatio }
+          }
+        };
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${apiKey}`;
+          const response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json();
+          const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+          if (!imgPart?.inlineData?.data) {
+            throw new Error('Gambar preview tidak berhasil dibuat oleh AI.');
+          }
+
+          const mime = imgPart.inlineData.mimeType || 'image/png';
+          const imageUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
+          el.aiGeneratedImg.src = imageUrl;
+          el.downloadAiImgBtn.href = imageUrl;
+          el.downloadAiImgBtn.download = `ide-mei-mendrofa-${Date.now()}.png`;
+
+          el.aiPreviewLoading.classList.add('hidden');
+          el.aiPreviewResult.classList.remove('hidden');
+          showToast('Preview gambar AI berhasil dibuat!', 'success');
+        } catch (err) {
+          el.aiPreviewLoading.classList.add('hidden');
+          el.aiPreviewPanel.classList.add('hidden');
+          showToast(`Gagal merender gambar: ${err.message}`, 'error');
+        } finally {
+          el.testImageBtn.disabled = false;
+          el.regenPreviewBtn.disabled = false;
+        }
+      }
+
+      // =====================================================
+      // GENERATE & MAINKAN GAME EDUKASI LIVE (SINGLE-FILE HTML)
+      // =====================================================
+      async function generatePlayableEduGame() {
+        if (!state.currentResult?.result) {
+          showToast('Buat prompt Game Edukasi terlebih dahulu.', 'error');
+          return;
+        }
+
+        const r = state.currentResult.result;
+        const bp = r.game_blueprint || {};
+
+        el.gamePreviewPanel.classList.remove('hidden');
+        el.gamePreviewLoading.classList.remove('hidden');
+        el.gamePreviewResult.classList.add('hidden');
+        el.playGameBtn.disabled = true;
+        el.regenGameBtn.disabled = true;
+        el.gamePreviewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        const gameBuilderPrompt = `Buat satu file HTML5 GAME EDUKASI yang LENGKAP, MENARIK, CERAH, RESPONSIF, dan LANGSUNG BISA DIMAINKAN dari spesifikasi berikut:
+
+Judul Game: ${r.title || 'Game Edukasi Seru'}
+Prompt & Deskripsi: ${r.prompt_id_full || el.resPromptEn.value}
+Tujuan Belajar: ${bp.learning_objective || 'Belajar sambil bermain secara menyenangkan'}
+Mekanik Game: ${bp.core_mechanics || 'Kuis/Permainan interaktif dengan skor'}
+Aturan & Skor: ${bp.rules_scoring || 'Skor bertambah tiap jawaban benar, bintang reward di akhir'}
+Referensi Level/Soal: ${JSON.stringify(bp.levels_summary || [])}
+
+WAJIB PATUHI ATURAN TEKNIS INI:
+1. Keluarkan HANYA kode HTML utuh mulai dari <!DOCTYPE html> sampai </html> tanpa teks penjelasan tambahan di luar kode.
+2. Semua HTML, CSS (boleh pakai CSS inline/internal modern tanpa ketergantungan gambar eksternal), dan JavaScript harus ada dalam 1 file.
+3. Desain visual SANGAT CERAH, MODERN, WARNA-WARNI RAMAH SISWA, kontras teks tinggi, tombol bulat empuk dengan bayangan dan animasi hover/klik halus.
+4. Sediakan layar pembuka (tombol "Mulai Bermain"), area bermain dengan progres level/soal, counter Skor & Nyawa/Bintang, penjelasan singkat edukatif setiap menjawab benar/salah, dan layar selesai dengan tombol "Main Lagi".
+5. Pastikan konten soal dan materi 100% akurat, edukatif, berbahasa Indonesia yang ramah, dan jumlah soal/ronde cukup seru (minimal 6–8 ronde).
+6. Gunakan Web Audio API sederhana (oscillator lembut) untuk efek suara benar/salah/menang (tanpa URL audio eksternal). Bungkus audio dalam try/catch.
+7. DILARANG KERAS memakai alert(), confirm(), atau prompt() browser. Semua notifikasi dan modal harus dibuat di dalam UI game.
+8. Gunakan tata letak responsif (lebar fluid 100%, ramah layar sentuh HP maupun desktop, tanpa scroll horizontal).`;
+
+        const payload = {
+          contents: [{ role: 'user', parts: [{ text: gameBuilderPrompt }] }],
+          generationConfig: {
+            temperature: 0.55,
+          },
+        };
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+          const response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json();
+          const rawHtml = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleanedHtml = rawHtml
+            .trim()
+            .replace(/^```(?:html)?\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+
+          if (!cleanedHtml.toLowerCase().includes('<html') && !cleanedHtml.toLowerCase().includes('<body')) {
+            throw new Error('Kode game yang dihasilkan belum lengkap. Silakan coba lagi.');
+          }
+
+          state.generatedGameHtml = cleanedHtml;
+          el.gamePreviewIframe.srcdoc = cleanedHtml;
+          el.gamePreviewLoading.classList.add('hidden');
+          el.gamePreviewResult.classList.remove('hidden');
+          el.gamePreviewResult.classList.add('flex');
+          showToast('Game Edukasi siap dimainkan! Selamat mencoba.', 'success');
+        } catch (err) {
+          el.gamePreviewLoading.classList.add('hidden');
+          el.gamePreviewPanel.classList.add('hidden');
+          showToast(`Gagal membuat game live: ${err.message}`, 'error');
+        } finally {
+          el.playGameBtn.disabled = false;
+          el.regenGameBtn.disabled = false;
+        }
+      }
+
+      function downloadGameHtml() {
+        if (!state.generatedGameHtml) {
+          showToast('Belum ada game yang dibuat untuk diunduh.', 'error');
+          return;
+        }
+        const safeName = (state.currentResult?.result?.title || 'game-edukasi')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .slice(0, 40);
+        const blob = new Blob([state.generatedGameHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('File Game Edukasi (.HTML) berhasil diunduh!', 'success');
+      }
+
+      function toggleGameFullscreen(forceState = null) {
+        state.isGameExpanded = forceState !== null ? forceState : !state.isGameExpanded;
+        if (state.isGameExpanded) {
+          el.gamePreviewPanel.classList.add('fixed', 'inset-3', 'sm:inset-6', 'z-50', 'flex', 'flex-col', 'bg-white', 'shadow-2xl');
+          el.gamePreviewPanel.classList.remove('glass-panel');
+          el.expandGameBtn.textContent = 'Perkecil';
+        } else {
+          el.gamePreviewPanel.classList.remove('fixed', 'inset-3', 'sm:inset-6', 'z-50', 'flex', 'flex-col', 'bg-white', 'shadow-2xl');
+          el.gamePreviewPanel.classList.add('glass-panel');
+          el.expandGameBtn.textContent = 'Perbesar';
+        }
+      }
+
+      // =====================================================
+      // EKSPOR HASIL KE FILE .TXT
+      // =====================================================
+      function exportResultTxt() {
+        if (!state.currentResult?.result) return;
+        const e = state.currentResult;
+        const r = e.result;
+        const sections = [
+          `=== IDE MEI MENDROFA — REVERSE PROMPT & PROMPT GENERATOR ===`,
+          `Judul        : ${r.title}`,
+          `Mode         : ${e.modeLabel}`,
+          `Platform     : ${e.platform} (${e.aspectRatio})`,
+          `Skor Prompt  : ${r.quality_score}/100`,
+          ``,
+          `--- PROMPT UTAMA (ENGLISH) ---`,
+          el.resPromptEn.value.trim(),
+          ``,
+          `--- PROMPT RINGKAS (ENGLISH) ---`,
+          r.prompt_en_short || '',
+          ``,
+          `--- FORMAT KHUSUS PLATFORM ---`,
+          r.prompt_platform_formatted || '',
+          ``,
+          `--- VERSI BAHASA INDONESIA ---`,
+          el.resPromptId.value.trim(),
+          ``,
+          `--- NEGATIVE PROMPT ---`,
+          el.resNegative.value.trim(),
+          ``,
+        ];
+
+        // Tambahkan Blueprint Game Edukasi bila tersedia
+        if (r.game_blueprint?.learning_objective) {
+          sections.push(
+            `--- BLUEPRINT GAME EDUKASI ---`,
+            `Tujuan Belajar : ${r.game_blueprint.learning_objective}`,
+            `Mekanik        : ${r.game_blueprint.core_mechanics || '-'}`,
+            `Aturan & Skor  : ${r.game_blueprint.rules_scoring || '-'}`,
+            `Catatan Teknis : ${r.game_blueprint.tech_stack_note || '-'}`,
+            ...(r.game_blueprint.levels_summary || []).map(lv => `• [${lv.level}] ${lv.challenge} (Feedback: ${lv.feedback_hint})`),
+            ``
+          );
+        }
+
+        // Tambahkan Storyboard Video AI bila tersedia
+        if (Array.isArray(r.video_storyboard) && r.video_storyboard.length > 0) {
+          sections.push(
+            `--- STORYBOARD VIDEO AI ---`,
+            ...r.video_storyboard.map(s => `[${s.shot_number} | ${s.duration} | ${s.shot_type} | ${s.camera_movement}]\nVisual EN: ${s.visual_prompt_en}\nAudio/VO : ${s.audio_vo_sfx_id}\n`),
+            ``
+          );
+        }
+
+        sections.push(
+          `--- PALET WARNA ---`,
+          (r.color_palette || []).map(c => `${c.name}: ${c.hex}`).join(' | '),
+          ``,
+          `--- TIPS & ANALISIS AI ---`,
+          r.tips_id || '',
+          ``,
+          `Powered by Gemini AI`
+        );
+
+        const txt = sections.join('\n');
+
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `prompt-${(r.title || 'hasil').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('File prompt .TXT berhasil diunduh!', 'success');
+      }
+
+      // =====================================================
+      // MANAJEMEN RIWAYAT LOKAL (LOCALSTORAGE)
+      // =====================================================
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          state.history = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(state.history)) state.history = [];
+        } catch (_) {
+          state.history = [];
+        }
+        updateHistoryUI();
+      }
+
+      function saveToHistory(entry) {
+        state.history.unshift(entry);
+        if (state.history.length > 25) state.history = state.history.slice(0, 25);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        } catch (_) {
+          // Jika kuota penuh karena thumbnail, hapus thumbnail dari entri lama
+          try {
+            const lean = state.history.map((item, idx) => idx > 5 ? { ...item, thumbUrl: null } : item);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(lean));
+          } catch (__) {}
+        }
+        updateHistoryUI();
+      }
+
+      function deleteHistoryItem(id) {
+        state.history = state.history.filter(item => item.id !== id);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history)); } catch (_) {}
+        updateHistoryUI();
+      }
+
+      function updateHistoryUI() {
+        const count = state.history.length;
+        el.historyBadge.textContent = count;
+        el.historyBadge.classList.toggle('hidden', count === 0);
+
+        el.historyList.innerHTML = '';
+        if (count === 0) {
+          el.historyList.innerHTML = `
+            <div class="text-center py-14 px-4">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+              </div>
+              <p class="text-sm font-bold text-slate-700">Belum ada riwayat</p>
+              <p class="text-xs text-slate-500 mt-1">Setiap prompt yang kamu buat akan otomatis tersimpan di sini.</p>
+            </div>`;
+          return;
+        }
+
+        state.history.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'group rounded-2xl border border-slate-200/80 hover:border-indigo-300 bg-white hover:bg-indigo-50/30 p-3.5 transition-all cursor-pointer flex gap-3 items-start';
+          const dateLabel = new Date(item.timestamp).toLocaleString('id-ID', {
+            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+          });
+          const thumbHtml = item.thumbUrl
+            ? `<img src="${item.thumbUrl}" alt="thumb" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" />`
+            : `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-100 to-pink-100 text-indigo-600 flex items-center justify-center font-bold text-base shrink-0">✨</div>`;
+
+          card.innerHTML = `
+            ${thumbHtml}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(item.modeLabel || 'Prompt')}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">${dateLabel}</span>
+              </div>
+              <p class="text-xs font-extrabold text-slate-900 truncate mt-1">${escapeHtml(item.result?.title || 'Prompt Tanpa Judul')}</p>
+              <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">${escapeHtml(item.result?.prompt_en_short || item.result?.prompt_en_full || '')}</p>
+              <div class="flex items-center gap-2 mt-2">
+                <button type="button" class="hist-copy text-[11px] font-bold text-indigo-600 hover:underline">Salin Prompt</button>
+                <span class="text-slate-300">•</span>
+                <button type="button" class="hist-del text-[11px] font-semibold text-rose-500 hover:underline">Hapus</button>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.hist-copy')) {
+              e.stopPropagation();
+              copyTextSafe(item.result?.prompt_en_full || '', 'Prompt riwayat disalin!');
+              return;
+            }
+            if (e.target.closest('.hist-del')) {
+              e.stopPropagation();
+              deleteHistoryItem(item.id);
+              showToast('Item riwayat dihapus.', 'info');
+              return;
+            }
+            state.currentResult = item;
+            state.activeVariant = 'full';
+            renderResult(item);
+            toggleHistoryDrawer(false);
+            showToast('Riwayat dimuat kembali.', 'info');
+          });
+
+          el.historyList.appendChild(card);
+        });
+      }
+
+      function toggleHistoryDrawer(open) {
+        if (open) {
+          el.historyOverlay.classList.remove('hidden');
+          requestAnimationFrame(() => el.historyDrawer.classList.remove('translate-x-full'));
+        } else {
+          el.historyDrawer.classList.add('translate-x-full');
+          el.clearConfirmBar.classList.add('hidden');
+          setTimeout(() => el.historyOverlay.classList.add('hidden'), 260);
+        }
+      }
+
+      // =====================================================
+      // PERPINDAHAN TAB MODE
+      // =====================================================
+      function switchMode(newMode) {
+        state.mode = newMode;
+        const activeTheme = {
+          reverse: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-glow',
+          expand: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-glow',
+          remix: 'bg-gradient-to-r from-violet-600 to-pink-600 text-white shadow-glow',
+          game: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30',
+          video: 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/30',
+        };
+        const hoverTheme = {
+          reverse: 'text-slate-600 hover:bg-indigo-50/80 hover:text-indigo-700',
+          expand: 'text-slate-600 hover:bg-indigo-50/80 hover:text-indigo-700',
+          remix: 'text-slate-600 hover:bg-pink-50/80 hover:text-pink-700',
+          game: 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700',
+          video: 'text-slate-600 hover:bg-orange-50 hover:text-orange-700',
+        };
+
+        el.modeTabs.forEach(tab => {
+          const m = tab.dataset.mode;
+          const isActive = m === newMode;
+          const widthClass = m === 'video' ? 'w-full sm:w-auto' : 'flex-1 sm:flex-none';
+          tab.setAttribute('aria-selected', String(isActive));
+          tab.className = `mode-tab ${widthClass} flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${isActive ? activeTheme[m] : hoverTheme[m]}`;
+        });
+
+        // Sembunyikan pilihan Target AI umum saat mode Game/Video karena sudah memiliki pilihan engine sendiri
+        const hasOwnPlatform = newMode === 'game' || newMode === 'video';
+        el.targetPlatformWrap.classList.toggle('hidden', hasOwnPlatform);
+        el.generalOptionsGrid.className = hasOwnPlatform ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5';
+
+        Object.entries(el.modePanels).forEach(([key, panel]) => {
+          if (key === newMode) {
+            panel.classList.remove('hidden');
+            panel.classList.add('fade-up');
+          } else {
+            panel.classList.add('hidden');
+          }
+        });
+
+        updateGenerateButtonLabel();
+      }
+
+      // =====================================================
+      // INISIALISASI EVENT LISTENER
+      // =====================================================
+      function bindEvents() {
+        // Tab Mode
+        el.modeTabs.forEach(tab => {
+          tab.addEventListener('click', () => switchMode(tab.dataset.mode));
+        });
+
+        // Dropzone & Upload Gambar
+        el.dropzone.addEventListener('click', (e) => {
+          if (e.target.closest('#removeImgBtn')) return;
+          el.imageInput.click();
+        });
+        el.dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            el.imageInput.click();
+          }
+        });
+        el.imageInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) processImageFile(file);
+        });
+        el.removeImgBtn.addEventListener('click', clearImageSelection);
+
+        ['dragenter', 'dragover'].forEach(ev => {
+          el.dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            el.dropzone.classList.add('dropzone-active');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          el.dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            el.dropzone.classList.remove('dropzone-active');
+          });
+        });
+        el.dropzone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) processImageFile(file);
+        });
+
+        // Tempel gambar langsung via Ctrl+V dari clipboard
+        document.addEventListener('paste', (e) => {
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) {
+                switchMode('reverse');
+                processImageFile(file);
+                break;
+              }
+            }
+          }
+        });
+
+        // Toggle pill fokus analisis visual
+        el.focusPills.forEach(pill => {
+          pill.addEventListener('click', () => {
+            const active = pill.classList.toggle('active-pill');
+            if (active) {
+              pill.className = 'focus-pill active-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm';
+            } else {
+              pill.className = 'focus-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:border-indigo-300';
+            }
+          });
+        });
+
+        // Mode Deskripsi Singkat
+        el.shortDescInput.addEventListener('input', () => {
+          el.shortDescCount.textContent = `${el.shortDescInput.value.length} karakter`;
+        });
+        el.randomIdeaBtn.addEventListener('click', () => {
+          const pick = RANDOM_IDEAS[Math.floor(Math.random() * RANDOM_IDEAS.length)];
+          el.shortDescInput.value = pick;
+          el.shortDescCount.textContent = `${pick.length} karakter`;
+          el.shortDescInput.focus();
+          showToast('Ide acak dimuat! Klik tombol generate.', 'info');
+        });
+        document.querySelectorAll('.quick-idea').forEach(btn => {
+          btn.addEventListener('click', () => {
+            el.shortDescInput.value = btn.dataset.idea;
+            el.shortDescCount.textContent = `${btn.dataset.idea.length} karakter`;
+          });
+        });
+
+        // Chip quick remix
+        document.querySelectorAll('.quick-remix').forEach(btn => {
+          btn.addEventListener('click', () => {
+            el.remixInstruction.value = btn.dataset.remix;
+          });
+        });
+
+        // Mode Game Edukasi
+        el.randomGameBtn.addEventListener('click', () => {
+          const pick = RANDOM_GAME_IDEAS[Math.floor(Math.random() * RANDOM_GAME_IDEAS.length)];
+          el.gameTopicInput.value = pick;
+          el.gameTopicInput.focus();
+          showToast('Ide Game Edukasi acak dimuat!', 'info');
+        });
+        document.querySelectorAll('.quick-game').forEach(btn => {
+          btn.addEventListener('click', () => {
+            el.gameTopicInput.value = btn.dataset.game;
+          });
+        });
+
+        // Mode Video AI
+        el.randomVideoBtn.addEventListener('click', () => {
+          const pick = RANDOM_VIDEO_IDEAS[Math.floor(Math.random() * RANDOM_VIDEO_IDEAS.length)];
+          el.videoIdeaInput.value = pick;
+          el.videoIdeaInput.focus();
+          showToast('Ide Video AI acak dimuat!', 'info');
+        });
+        document.querySelectorAll('.quick-video').forEach(btn => {
+          btn.addEventListener('click', () => {
+            el.videoIdeaInput.value = btn.dataset.video;
+          });
+        });
+
+        // Tombol Generate Utama
+        el.generateBtn.addEventListener('click', () => runGeminiPromptGeneration(null));
+
+        // Sub-tab variasi prompt
+        el.variantTabs.forEach(tab => {
+          tab.addEventListener('click', () => applyVariantTab(tab.dataset.variant));
+        });
+
+        // Hitung kata saat user mengedit Prompt Utama
+        el.resPromptEn.addEventListener('input', updateWordCount);
+
+        // Tombol Salin dinamis
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.copyTarget);
+            if (target) copyTextSafe(target.value, 'Prompt berhasil disalin ke clipboard!');
+          });
+        });
+
+        // Chip penyempurnaan instan
+        document.querySelectorAll('.refine-btn').forEach(btn => {
+          btn.addEventListener('click', () => runGeminiPromptGeneration(btn.dataset.refine));
+        });
+
+        // Uji Gambar AI
+        el.testImageBtn.addEventListener('click', generateImagePreview);
+        el.regenPreviewBtn.addEventListener('click', generateImagePreview);
+        el.closeAiPreviewBtn.addEventListener('click', () => el.aiPreviewPanel.classList.add('hidden'));
+
+        // Live Game Edukasi Interaktif
+        el.playGameBtn.addEventListener('click', generatePlayableEduGame);
+        el.regenGameBtn.addEventListener('click', generatePlayableEduGame);
+        el.downloadGameBtn.addEventListener('click', downloadGameHtml);
+        el.expandGameBtn.addEventListener('click', () => toggleGameFullscreen());
+        el.closeGamePreviewBtn.addEventListener('click', () => {
+          if (state.isGameExpanded) toggleGameFullscreen(false);
+          el.gamePreviewPanel.classList.add('hidden');
+        });
+
+        // Unduh TXT
+        el.exportTxtBtn.addEventListener('click', exportResultTxt);
+
+        // Riwayat Drawer
+        el.openHistoryBtn.addEventListener('click', () => toggleHistoryDrawer(true));
+        el.closeHistoryBtn.addEventListener('click', () => toggleHistoryDrawer(false));
+        el.historyOverlay.addEventListener('click', () => toggleHistoryDrawer(false));
+
+        el.clearHistoryBtn.addEventListener('click', () => {
+          if (state.history.length === 0) return;
+          el.clearConfirmBar.classList.remove('hidden');
+        });
+        el.cancelClearBtn.addEventListener('click', () => el.clearConfirmBar.classList.add('hidden'));
+        el.confirmClearBtn.addEventListener('click', () => {
+          state.history = [];
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          el.clearConfirmBar.classList.add('hidden');
+          updateHistoryUI();
+          showToast('Semua riwayat berhasil dihapus.', 'info');
+        });
+      }
+
+      // Jalankan saat DOM siap
+      window.addEventListener('DOMContentLoaded', () => {
+        loadHistory();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>
